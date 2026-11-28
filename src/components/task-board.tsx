@@ -53,9 +53,9 @@ export function TaskBoard({ tasks, asOf, readOnly, mode }: { tasks: TaskCard[]; 
             {tasks.map((task) => (
               <tr key={task.id} className="border-b border-line last:border-0">
                 <td className="px-3 py-2">{task.title}{task.due && task.due < asOf && task.status !== "completed" && <span className="ml-2 text-[11px] text-bad">overdue</span>}</td>
-                <td className="px-3 py-2">{task.owner ?? "—"}</td>
+                <td className="px-3 py-2">{task.owner ?? "-"}</td>
                 <td className="px-3 py-2 capitalize">{task.status.replaceAll("_", " ")}</td>
-                <td className="num px-3 py-2">{task.due ?? "—"}</td>
+                <td className="num px-3 py-2">{task.due ?? "-"}</td>
                 <td className="px-3 py-2 capitalize">{task.priority}</td>
               </tr>
             ))}
@@ -90,7 +90,7 @@ export function TaskBoard({ tasks, asOf, readOnly, mode }: { tasks: TaskCard[]; 
       {pending && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/40 p-6">
           <div className="max-w-sm rounded-2xl bg-card p-5">
-            <p className="text-sm font-semibold">Move “{pending.title}” to {pending.status.replaceAll("_", " ")}?</p>
+            <p className="text-sm font-semibold">Move {pending.title} to {pending.status.replaceAll("_", " ")}?</p>
             <div className="mt-4 flex gap-2">
               <button onClick={confirm} className="rounded-lg bg-navy px-3 py-1.5 text-sm text-white">Move</button>
               <button onClick={() => setPending(null)} className="rounded-lg border border-line px-3 py-1.5 text-sm">Cancel</button>

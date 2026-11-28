@@ -4,7 +4,7 @@ import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FESTRA — Sponsorship Growth Command Centre",
+  title: "FESTRA: Sponsorship Growth Command Centre",
   description: "Where the sponsorship book stands, why, what blocks the target, what to do next, and whether the action worked.",
 };
 

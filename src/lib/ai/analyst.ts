@@ -177,7 +177,7 @@ export function answerQuestion(question: string, world: World, filters: Filters,
     const combined = Number(snap.contractedCashInr) + Number(snap.contractedInKindInr);
     return finish(say({
       "Direct answer": `At the end of ${when}: ${snap.qualifiedBrands} brands qualified, ${snap.confirmedPartnerships} partnerships confirmed, ${inr(Number(snap.contractedCashInr))} of confirmed cash and ${inr(Number(snap.contractedInKindInr))} in-kind. Combined confirmed value is ${inr(combined)}. That combined figure is not cash collected.`,
-      Evidence: `The target in force was ${snap.targetLabel ?? "not set"}: ${snap.qualifiedTarget ?? "—"} qualified brands and ${snap.partnershipTarget ?? "—"} partnerships. Open cash proposed was ${inr(Number(snap.openCashProposedInr))}.${when === "2025-03-15" ? " A partnership confirmed on 2 April is not in this day. On 14 March the target in force was still the launch plan, 40 qualified and 20 partnerships." : ""}`,
+      Evidence: `The target in force was ${snap.targetLabel ?? "not set"}: ${snap.qualifiedTarget ?? "-"} qualified brands and ${snap.partnershipTarget ?? "-"} partnerships. Open cash proposed was ${inr(Number(snap.openCashProposedInr))}.${when === "2025-03-15" ? " A partnership confirmed on 2 April is not in this day. On 14 March the target in force was still the launch plan, 40 qualified and 20 partnerships." : ""}`,
       Calculation: "Each brand and opportunity uses its latest version with an effective time on or before the end of that day in Asia/Kolkata. Later versions are ignored.",
       "What it means": "A partnership dated after this day is not in these numbers, even if you know how the story ended.",
       "Next action": "Use Time machine if you want the record-level diff against another date.",
@@ -349,7 +349,7 @@ export function answerQuestion(question: string, world: World, filters: Filters,
     readTool("get_dashboard_metrics", { as_of: asOf });
     return finish(say({
       "Direct answer": view.funnel.map((step) => `${step.label}: ${step.count}`).join(". ") + ".",
-      Evidence: view.rates.map((row) => `${row.label}: ${row.value == null ? "—" : pct(row.value)} · ${row.note}`).join("\n"),
+      Evidence: view.rates.map((row) => `${row.label}: ${row.value == null ? "-" : pct(row.value)} · ${row.note}`).join("\n"),
       "What it means": "The step from brands to opportunities changes the population. It is a ratio, not a conversion rate, and one brand can hold two opportunities.",
       "Next action": "Read a drop inside one population before comparing a brand rate with a deal rate.",
       Confidence: "High on the counts. The definitions are on each step.",

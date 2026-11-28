@@ -201,8 +201,8 @@ export function ForecastForm({ values, asOf, readOnly }: { values: { collectionR
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); forecast.run(() => saveForecast({ collectionRate: Number(data.get("collection")), outstandingRecovery: Number(data.get("recovery")), coverageFloor: Number(data.get("coverage")), weeklyOutreachCapacity: Number(data.get("capacity")), negotiating: Number(data.get("negotiating")), proposal: Number(data.get("proposal")), contacted: Number(data.get("contacted")), prospecting: Number(data.get("prospecting")), asOf })); }}>
-        <Field name="collection" label="Collection rate (0–1)" defaultValue={String(values.collectionRate)} />
-        <Field name="recovery" label="Outstanding recovery (0–1)" defaultValue={String(values.outstandingRecovery)} />
+        <Field name="collection" label="Collection rate (0-1)" defaultValue={String(values.collectionRate)} />
+        <Field name="recovery" label="Outstanding recovery (0-1)" defaultValue={String(values.outstandingRecovery)} />
         <Field name="coverage" label="Coverage floor" defaultValue={String(values.coverageFloor)} />
         <Field name="capacity" label="Weekly outreach capacity" defaultValue={String(values.weeklyOutreachCapacity)} />
         <Field name="negotiating" label="Negotiating probability" defaultValue={String(values.negotiating)} />

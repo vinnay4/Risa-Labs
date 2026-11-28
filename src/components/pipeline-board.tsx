@@ -135,7 +135,7 @@ export function PipelineBoard({ deals, owners, asOf, readOnly, mode }: { deals: 
         </details>
         {picked.length > 0 && !readOnly && (
           <select defaultValue="" onChange={async (event) => { if (!event.target.value) return; const result = await assignOwners(picked, event.target.value, asOf); if (!result.ok) setError(result.error || "Could not assign."); else { setPicked([]); router.refresh(); } }} className="h-9 rounded-lg border border-line bg-card px-2 text-sm">
-            <option value="">Assign {picked.length} to…</option>
+            <option value="">Assign {picked.length} to...</option>
             {owners.map((owner) => <option key={owner.id} value={owner.id}>{owner.name}</option>)}
           </select>
         )}
@@ -156,10 +156,10 @@ export function PipelineBoard({ deals, owners, asOf, readOnly, mode }: { deals: 
                 {columns.includes("brand") && <td className="px-3 py-2"><Link href={`/pipeline/${deal.id}`} className="font-medium">{deal.brand}</Link><p className="text-[11px] text-muted">{deal.id} · {deal.support.replace("_", "-")}</p></td>}
                 {columns.includes("stage") && <td className="px-3 py-2 capitalize">{deal.stage.replaceAll("_", " ")}</td>}
                 {columns.includes("proposed") && <td className="num px-3 py-2">{inr(deal.proposed)}</td>}
-                {columns.includes("confirmed") && <td className="num px-3 py-2">{deal.stage === "partner_confirmed" ? inr(deal.confirmed) : "—"}</td>}
-                {columns.includes("weighted") && <td className="num px-3 py-2">{deal.support === "cash" ? inr(deal.weighted) : "—"}</td>}
-                {columns.includes("owner") && <td className="px-3 py-2">{deal.owner ?? "—"}</td>}
-                {columns.includes("campaign") && <td className="px-3 py-2">{deal.campaign ?? "—"}</td>}
+                {columns.includes("confirmed") && <td className="num px-3 py-2">{deal.stage === "partner_confirmed" ? inr(deal.confirmed) : "-"}</td>}
+                {columns.includes("weighted") && <td className="num px-3 py-2">{deal.support === "cash" ? inr(deal.weighted) : "-"}</td>}
+                {columns.includes("owner") && <td className="px-3 py-2">{deal.owner ?? "-"}</td>}
+                {columns.includes("campaign") && <td className="px-3 py-2">{deal.campaign ?? "-"}</td>}
                 {columns.includes("days") && <td className="num px-3 py-2">{deal.days}</td>}
                 {columns.includes("next") && <td className="px-3 py-2 text-[12px] text-muted">{deal.next ?? "No next step"}</td>}
               </tr>

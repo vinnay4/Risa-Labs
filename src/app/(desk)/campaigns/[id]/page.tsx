@@ -24,8 +24,8 @@ export default async function CampaignPage({ params, searchParams }: { params: P
         <Stat label="Confirmed cash" value={inr(row.confirmedCash)} note={`${inr(row.confirmedInKind)} in-kind is separate. Association, not causation.`} />
       </div>
       <Panel className="mt-4 p-5">
-        <div className="mb-3 flex items-center gap-2"><Chip tone="simulated">SIMULATED</Chip><p className="text-sm">Budget {inr(row.budget)} · spend {inr(row.spend)} · cost per qualified brand {row.costPerQualified == null ? "—" : inr(row.costPerQualified)} · cost per confirmed partnership {row.costPerConfirmed == null ? "—" : inr(row.costPerConfirmed)}</p></div>
-        <p className="mb-4 text-[12px] leading-5 text-muted">{row.notes || "No budget note."} Target qualified brands: {row.targetQualified ?? "—"}. The source campaign has no cost.</p>
+        <div className="mb-3 flex items-center gap-2"><Chip tone="simulated">SIMULATED</Chip><p className="text-sm">Budget {inr(row.budget)} · spend {inr(row.spend)} · cost per qualified brand {row.costPerQualified == null ? "-" : inr(row.costPerQualified)} · cost per confirmed partnership {row.costPerConfirmed == null ? "-" : inr(row.costPerConfirmed)}</p></div>
+        <p className="mb-4 text-[12px] leading-5 text-muted">{row.notes || "No budget note."} Target qualified brands: {row.targetQualified ?? "-"}. The source campaign has no cost.</p>
         <BudgetBox campaignId={row.id} budget={row.budget} asOf={desk.filters.asOf} readOnly={desk.readOnly} />
       </Panel>
       <Panel className="mt-4">

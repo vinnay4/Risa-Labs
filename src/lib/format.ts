@@ -7,12 +7,12 @@ const inrFmt = new Intl.NumberFormat("en-IN", {
 const numFmt = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
 export function inr(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return "—";
+  if (value == null || Number.isNaN(value)) return "-";
   return inrFmt.format(Math.round(value));
 }
 
 export function inrCompact(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return "—";
+  if (value == null || Number.isNaN(value)) return "-";
   const sign = value < 0 ? "−" : "";
   const v = Math.abs(Math.round(value));
   if (v >= 1_00_00_000) return `${sign}₹${(v / 1_00_00_000).toFixed(2)} Cr`;
@@ -24,17 +24,17 @@ export function inrCompact(value: number | null | undefined): string {
 }
 
 export function num(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value)) return "—";
+  if (value == null || Number.isNaN(value)) return "-";
   return numFmt.format(Math.round(value));
 }
 
 export function pct(value: number | null | undefined, digits = 0): string {
-  if (value == null || Number.isNaN(value) || !Number.isFinite(value)) return "—";
+  if (value == null || Number.isNaN(value) || !Number.isFinite(value)) return "-";
   return `${(value * 100).toFixed(digits)}%`;
 }
 
 export function pp(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(value) || !Number.isFinite(value)) return "—";
+  if (value == null || Number.isNaN(value) || !Number.isFinite(value)) return "-";
   const points = value * 100;
   const sign = points > 0 ? "+" : "";
   return `${sign}${points.toFixed(0)} pp`;
@@ -57,23 +57,23 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
 });
 
 export function formatDate(ms: number | null | undefined): string {
-  if (ms == null) return "—";
+  if (ms == null) return "-";
   return dateFmt.format(ms);
 }
 
 export function formatDateTime(ms: number | null | undefined): string {
-  if (ms == null) return "—";
+  if (ms == null) return "-";
   return dateTimeFmt.format(ms);
 }
 
 export function formatISODate(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
   return dateFmt.format(Date.parse(`${iso}T12:00:00+05:30`));
 }
 
 export function titleCase(value: string | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "-";
   return value.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }

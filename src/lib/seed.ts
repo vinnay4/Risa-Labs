@@ -1,13 +1,11 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
+import workbookFile from "../../data/source/workbook.json";
 import { worldFromWorkbook, type WorkbookFile } from "./domain/build";
 import type { World } from "./domain/types";
 
 type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 
 export function freshWorld(): World {
-  const file = JSON.parse(readFileSync(path.join(process.cwd(), "data/source/workbook.json"), "utf8")) as WorkbookFile;
-  return worldFromWorkbook(file);
+  return worldFromWorkbook(workbookFile as WorkbookFile);
 }
 
 async function put(query: Query, table: string, columns: string[], rows: unknown[][]): Promise<void> {

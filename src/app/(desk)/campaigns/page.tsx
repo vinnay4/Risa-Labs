@@ -23,13 +23,13 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                 <tr key={row.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3"><Link href={`/campaigns/${row.id}`} className="font-medium">{row.name}</Link><p className="text-[11px] text-muted">{row.channel} · {row.ownerName}</p></td>
                   <td className="num px-4 py-3">{num(row.brandsReached)}<p className="text-[11px] text-muted">{num(row.interactions)} events</p></td>
-                  <td className="num px-4 py-3">{num(row.respondingBrands)}<p className="text-[11px] text-muted">{row.brandsReached ? pct(row.respondingBrands / row.brandsReached) : "—"}</p></td>
+                  <td className="num px-4 py-3">{num(row.respondingBrands)}<p className="text-[11px] text-muted">{row.brandsReached ? pct(row.respondingBrands / row.brandsReached) : "-"}</p></td>
                   <td className="num px-4 py-3">{num(row.qualifiedBrands)}</td>
                   <td className="num px-4 py-3">{num(row.opportunities)}</td>
                   <td className="num px-4 py-3">{inrCompact(row.confirmedCash)}</td>
                   <td className="num px-4 py-3">{inrCompact(row.confirmedInKind)}</td>
                   <td className="num px-4 py-3">{inr(row.spend)}</td>
-                  <td className="num px-4 py-3">{row.costPerQualified == null ? "—" : inr(row.costPerQualified)}{row.caveat && <p className="max-w-40 text-[11px] text-amber">{row.caveat}</p>}</td>
+                  <td className="num px-4 py-3">{row.costPerQualified == null ? "-" : inr(row.costPerQualified)}{row.caveat && <p className="max-w-40 text-[11px] text-amber">{row.caveat}</p>}</td>
                 </tr>
               ))}
             </tbody>

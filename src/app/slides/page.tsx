@@ -7,7 +7,13 @@ import { inr, num } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function SlidesPage() {
-  const world = await getWorld();
+  let world: Awaited<ReturnType<typeof getWorld>>;
+  try {
+    world = await getWorld();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The books did not open.";
+    return <main className="p-10 text-sm">{message.replace(/postgres(?:ql)?:\/\/\S+/gi, "[database]").slice(0, 360)}</main>;
+  }
   const view = assemble(world, EMPTY_FILTERS(world.event.historyEnd));
   const t = view.totals;
   const byId = Object.fromEntries(view.campaigns.map((row) => [row.id, row]));
@@ -25,13 +31,13 @@ export default async function SlidesPage() {
         <h1 className="max-w-[16ch] text-[54px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">₹30 LAKH BEFORE THE FIRST GATE OPENS.</h1>
         <p className="mt-5 max-w-3xl text-[15px] leading-6 text-[#c5d0de]">The ₹25 lakh base and ₹30 lakh stretch are planning choices for cash collected before the 12 April gate. They are not results, and they are not in the source workbook. The book underneath is a fictional operating history. The market around it is Bengaluru.</p>
         <div className="mt-8 grid grid-cols-4 gap-3">
-          <Fact label="Qualified" value={`${num(t.qualified)} / ${view.target?.qualified ?? "—"}`} note="Ahead of the revised plan." />
-          <Fact label="Partnerships" value={`${num(t.partners)} / ${view.target?.partnerships ?? "—"}`} note="Behind. This is the miss." />
+          <Fact label="Qualified" value={`${num(t.qualified)} / ${view.target?.qualified ?? "-"}`} note="Ahead of the revised plan." />
+          <Fact label="Partnerships" value={`${num(t.partners)} / ${view.target?.partnerships ?? "-"}`} note="Behind. This is the miss." />
           <Fact label="Confirmed cash" value={inr(t.contractedCash)} note={`${inr(t.contractedInKind)} in-kind sits beside it and is not cash.`} />
           <Fact label="Collected, simulated" value={inr(t.collected)} note={`${inr(t.overdue)} overdue. No source receipt exists.`} />
         </div>
-        <p className="mt-6 max-w-3xl text-[13px] leading-5 text-[#9aabbf]">Weighted open cash is {inr(t.weightedOpenCash)} against a {inr(gap)} gap from contracted cash to the ₹25 lakh plan, about {t.coverage == null ? "—" : `${t.coverage.toFixed(1)}×`} coverage. The floor we set ourselves is 2×. Coverage this thin is not a cushion. {num(idle)} qualified brands have no opportunity at all.</p>
-        <p className="mt-4 max-w-3xl text-[12px] leading-5 text-[#8ea0b5]">Bengaluru Urban had 1,107 colleges in AISHE 2022–23. Census 2011 put the district at 96.2 lakh people, 90.9% urban. Tracxn, via the New Indian Express, counted 52 of India’s 124 unicorns here in 2025, and 32% of India tech funding against Mumbai’s 18%. Inc42 puts the city’s D2C funding second, not first. Tracxn’s November 2026 count is 1,354 internet-first brands, 224 of them funded. The buyer exists. A logo on a flex does not make them pay.</p>
+        <p className="mt-6 max-w-3xl text-[13px] leading-5 text-[#9aabbf]">Weighted open cash is {inr(t.weightedOpenCash)} against a {inr(gap)} gap from contracted cash to the ₹25 lakh plan, about {t.coverage == null ? "-" : `${t.coverage.toFixed(1)}×`} coverage. The floor we set ourselves is 2×. Coverage this thin is not a cushion. {num(idle)} qualified brands have no opportunity at all.</p>
+        <p className="mt-4 max-w-3xl text-[12px] leading-5 text-[#8ea0b5]">Bengaluru Urban had 1,107 colleges in AISHE 2022-23. Census 2011 put the district at 96.2 lakh people, 90.9% urban. Tracxn, via the New Indian Express, counted 52 of the 124 Indian unicorns in this city in 2025, and 32% of India tech funding against 18% in Mumbai. Inc42 ranks D2C funding here second, not first. The Tracxn count for November 2026 is 1,354 internet-first brands, 224 of them funded. The buyer exists. A logo on a flex does not make them pay.</p>
       </Slide>
       <Slide last={false} kicker="The constraint">
         <h1 className="max-w-[18ch] text-[48px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">STOP BUYING ATTENTION. START BUYING CONVERSION.</h1>
@@ -41,13 +47,13 @@ export default async function SlidesPage() {
           <Fact label="What stops" value="Email · LinkedIn" note="They bought reach. They did not buy a partnership. Scaling them spends the rupee we are short." />
           <Fact label="What is already late" value={`${negotiating.length} deals`} note={`${inr(negotiating.reduce((sum, deal) => sum + deal.proposed, 0))} proposed, all quiet long enough to be stale. The largest is the first call, not a new list.`} />
         </div>
-        <p className="mt-6 text-[12px] leading-5 text-[#8ea0b5]">Belkins put the 2025 cold-email reply rate at 0.45% across 7.5 million emails. Gong’s figure is 344 cold emails for one meeting. Neither number is this festival. Both say that more undifferentiated outbound is an expensive way to stand still. Collection has the same shape: Atradius found 63% of Indian B2B credit sales overdue in 2025. Our simulated ledger is not their study, and it already shows cash sitting past due.</p>
+        <p className="mt-6 text-[12px] leading-5 text-[#8ea0b5]">Belkins put the 2025 cold-email reply rate at 0.45% across 7.5 million emails. Gong counts 344 cold emails for one meeting. Neither number is this festival. Both say that more undifferentiated outbound is an expensive way to stand still. Collection has the same shape: Atradius found 63% of Indian B2B credit sales overdue in 2025. Our simulated ledger is not their study, and it already shows cash sitting past due.</p>
       </Slide>
       <Slide last kicker="The rule for the next rupee">
         <h1 className="max-w-[16ch] text-[48px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">EVERY BET EARNS ITS NEXT RUPEE.</h1>
         <div className="mt-6 grid grid-cols-2 gap-6">
           <div>
-            <p className="text-[15px] leading-6 text-[#c5d0de]">Five hypotheses are on the books. A result is scale, iterate, stop or inconclusive. Inconclusive is the honest outcome when the sample is below the minimum we set. The interval is Wilson’s. A normal approximation on nineteen brands would pretend to a precision the sample does not have.</p>
+            <p className="text-[15px] leading-6 text-[#c5d0de]">Five hypotheses are on the books. A result is scale, iterate, stop or inconclusive. Inconclusive is the honest outcome when the sample is below the minimum we set. The interval is a Wilson interval. A normal approximation on nineteen brands would pretend to a precision the sample does not have.</p>
             <ul className="mt-4 space-y-2 text-[13px] leading-5 text-[#c5d0de]">
               <li>Warm introductions stay, and they are not declared a proven lift. The sample is small and there is no control.</li>
               <li>Creator referrals are the same: ahead on rupees, inconclusive as an experiment.</li>
@@ -62,9 +68,9 @@ export default async function SlidesPage() {
               <li>That a simulated receipt is a bank credit. The workbook has no ledger.</li>
               <li>That an activation link raised attendance. The source says it does not establish that.</li>
               <li>That a positive reply qualified a brand, or that an email sent is a brand reached.</li>
-              <li>That festival rate cards from other campuses, in other years, are Bengaluru’s price.</li>
+              <li>That festival rate cards from other campuses, in other years, are the price in Bengaluru.</li>
             </ul>
-            <p className="mt-4 text-[12px] leading-5 text-[#8ea0b5]">FICCI-EY put organised live events at ₹14,500 crore in 2025, heading toward ₹19,600 crore by 2028. WPP’s sporting-nation figure, ₹7,943 crore with cricket at 81%, is a proxy for attention, not a college-fest rate card. The operating system is what makes the next rupee accountable. The market only says the room is worth walking into.</p>
+            <p className="mt-4 text-[12px] leading-5 text-[#8ea0b5]">FICCI-EY put organised live events at ₹14,500 crore in 2025, heading toward ₹19,600 crore by 2028. The WPP sporting-nation figure, ₹7,943 crore with cricket at 81%, is a proxy for attention, not a college-fest rate card. The operating system is what makes the next rupee accountable. The market only says the room is worth walking into.</p>
           </div>
         </div>
       </Slide>

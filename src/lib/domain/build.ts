@@ -276,7 +276,7 @@ const SPEND: { campaignId: string; spentOn: string; amount: number }[] = [
  * The workbook has no bank ledger. Cash rows are a labelled simulation:
  * one invoice per confirmed cash partnership, issued the next day, due in 15 days.
  * Confirmed before 20 Mar: paid in full 10 days after issue.
- * Confirmed 20–28 Mar: 60% paid 12 days after issue, remainder open.
+ * Confirmed 20-28 Mar: 60% paid 12 days after issue, remainder open.
  * Confirmed on or after 29 Mar: invoiced, nothing received.
  * Beardo's partnership also has a failed attempt, which must not count as collected.
  */

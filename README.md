@@ -101,7 +101,7 @@ Items are computed from the snapshot. Stale negotiations are listed one by one. 
 
 ## Work
 
-Tasks have an owner, a due date, a status, comments and a history of edits. The board, the table and the calendar are the same rows. Dragging asks before it writes. A historical snapshot is read-only: the banner reads `HISTORICAL SNAPSHOT — DATA AS OF` and the date, and a write from that date is rejected.
+Tasks have an owner, a due date, a status, comments and a history of edits. The board, the table and the calendar are the same rows. Dragging asks before it writes. A historical snapshot is read-only: the banner reads `HISTORICAL SNAPSHOT - DATA AS OF` and the date, and a write from that date is rejected.
 
 ## Intelligence
 
@@ -119,7 +119,7 @@ The 20 April source checkpoints are checked on Overview and in Settings. They st
 
 ## Market context, and what was left out
 
-The slides cite only figures that were checked: AISHE 2022–23 (1,107 colleges in Bengaluru Urban), Census 2011 (district population 96,21,551, 90.94 percent urban), Tracxn via the New Indian Express (52 of India's 124 unicorns in Bengaluru in 2025), Tracxn's 2025 funding share (Bengaluru 32 percent, Mumbai 18 percent), Inc42 on D2C (Bengaluru second, not first), Tracxn in November 2026 (1,354 internet-first brands in the city, 224 funded), BCG and Snap in October 2024 on Gen Z consumption, FICCI-EY in March 2026 on organised live events, and WPP Media's March 2026 sporting-nation figure as a proxy rather than a fest rate card. Belkins' 2025 cold-email reply rate and Atradius on Indian B2B overdue invoices are context for outbound and collection, not measurements of this book. Wilson's interval is used because a normal approximation on a small sample should not be (Brown, Cai and DasGupta, 2001).
+The slides cite only figures that were checked: AISHE 2022-23 (1,107 colleges in Bengaluru Urban), Census 2011 (district population 96,21,551, 90.94 percent urban), Tracxn via the New Indian Express (52 of India's 124 unicorns in Bengaluru in 2025), Tracxn's 2025 funding share (Bengaluru 32 percent, Mumbai 18 percent), Inc42 on D2C (Bengaluru second, not first), Tracxn in November 2026 (1,354 internet-first brands in the city, 224 funded), BCG and Snap in October 2024 on Gen Z consumption, FICCI-EY in March 2026 on organised live events, and WPP Media's March 2026 sporting-nation figure as a proxy rather than a fest rate card. Belkins' 2025 cold-email reply rate and Atradius on Indian B2B overdue invoices are context for outbound and collection, not measurements of this book. Wilson's interval is used because a normal approximation on a small sample should not be (Brown, Cai and DasGupta, 2001).
 
 No district enrolment figure and no campus footfall is quoted, because none was verified. Old fest budgets from other cities are not used as Bengaluru prices. There is no rigorous study that warm outreach beats cold, and the slides do not invent one.
 

@@ -6,11 +6,24 @@ import { sourceTrust } from "@/lib/domain/trust";
 export const dynamic = "force-dynamic";
 
 export default async function DeskLayout({ children }: { children: React.ReactNode }) {
-  const world = await getWorld();
+  let world: Awaited<ReturnType<typeof getWorld>>;
+  try {
+    world = await getWorld();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The books did not open.";
+    const safe = message.replace(/postgres(?:ql)?:\/\/\S+/gi, "[database]").slice(0, 360);
+    return (
+      <main className="mx-auto max-w-xl px-6 py-16">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">FESTRA</p>
+        <h1 className="mt-2 text-2xl font-semibold">The books did not open</h1>
+        <p className="mt-3 text-sm leading-6 text-muted">{safe}</p>
+      </main>
+    );
+  }
   const workspace = await workspaceDay();
   const industries = [...new Set(world.brands.map((brand) => brand.industry))].sort();
   return (
-    <Suspense fallback={<div className="p-10 text-sm text-muted">Loading the books…</div>}>
+    <Suspense fallback={<div className="p-10 text-sm text-muted">Loading the books...</div>}>
     <Shell
       eventName={world.event.name}
       workspace={workspace}

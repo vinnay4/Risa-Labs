@@ -35,9 +35,9 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <Kpi label="Confirmed cash" value={inr(t.contractedCash)} tag="SOURCE" note={`${num(t.confirmedCashDeals)} cash partnerships. In-kind ${inr(t.contractedInKind)} is excluded.`} delta={move(t.contractedCash, view.previous?.contractedCash)} />
         <Kpi label="Weighted open cash" value={inr(t.weightedOpenCash)} tag="ASSUMPTION" note={`On ${inr(t.openProposedCash)} of open cash proposals, using stage probabilities.`} />
         <Kpi label="Cash planning target" value={inr(view.cashTarget)} tag="ASSUMPTION" note={`Stretch ${inr(view.stretchTarget)}. A workspace choice, not a source target.`} />
-        <Kpi label="Attainment" value={t.attainment == null ? "—" : pct(t.attainment)} tag="MODELLED" tone={t.attainment != null && t.attainment < 1 ? "amber" : "good"} note="Simulated cash collected divided by the planning target." />
-        <Kpi label="Partnerships" value={`${num(t.partners)} / ${view.target?.partnerships ?? "—"}`} tag="SOURCE" tone={partnersBehind ? "bad" : "good"} note={view.target ? view.target.label : "No target in force."} delta={view.previous ? `${delta(t.partners, view.previous.partners) ?? 0} vs prior week` : null} />
-        <Kpi label="Qualified brands" value={`${num(t.qualified)} / ${view.target?.qualified ?? "—"}`} tag="SOURCE" tone={qualifiedAhead ? "good" : "amber"} note="Latest qualification status. A positive reply is not included." />
+        <Kpi label="Attainment" value={t.attainment == null ? "-" : pct(t.attainment)} tag="MODELLED" tone={t.attainment != null && t.attainment < 1 ? "amber" : "good"} note="Simulated cash collected divided by the planning target." />
+        <Kpi label="Partnerships" value={`${num(t.partners)} / ${view.target?.partnerships ?? "-"}`} tag="SOURCE" tone={partnersBehind ? "bad" : "good"} note={view.target ? view.target.label : "No target in force."} delta={view.previous ? `${delta(t.partners, view.previous.partners) ?? 0} vs prior week` : null} />
+        <Kpi label="Qualified brands" value={`${num(t.qualified)} / ${view.target?.qualified ?? "-"}`} tag="SOURCE" tone={qualifiedAhead ? "good" : "amber"} note="Latest qualification status. A positive reply is not included." />
         <Kpi label="Receivables" value={inr(t.outstanding)} tag="SIMULATED" tone={t.overdue > 0 ? "bad" : "neutral"} note={`${inr(t.overdue)} of that is overdue on this date.`} />
       </div>
 

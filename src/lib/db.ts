@@ -2,16 +2,37 @@ import { mkdir, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { embeddedMigrations } from "./embedded-migrations";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 let pool: pg.Pool | undefined;
 let local: PGlite | undefined;
 let starting: Promise<void> | undefined;
+let relaxSsl = false;
+
+function connectionString(): string {
+  if (!relaxSsl) return databaseUrl;
+  const stripped = databaseUrl.replace(/([?&])sslmode=[^&]*/gi, "$1").replace(/[?&]$/, "");
+  const join = stripped.includes("?") ? "&" : "?";
+  return `${stripped}${join}sslmode=no-verify`;
+}
+
+function getPool(): pg.Pool {
+  pool ??= new pg.Pool({ connectionString: connectionString(), max: 5, connectionTimeoutMillis: 15_000 });
+  return pool;
+}
+
+function sslFailure(error: unknown): boolean {
+  const message = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return message.includes("self-signed") || message.includes("unable to verify") || message.includes("certificate") || message.includes("no encryption") || message.includes("pg_hba") || message.includes("ssl");
+}
+
+export type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+type Exec = (sqlText: string) => Promise<void>;
 
 async function raw<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   if (databaseUrl !== "") {
-    pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    const result = await pool.query(text, params);
+    const result = await getPool().query(text, params);
     return result.rows as T[];
   }
   if (!local) throw new Error("Local database has not started.");
@@ -19,22 +40,85 @@ async function raw<T = Record<string, unknown>>(text: string, params: unknown[] 
   return result.rows;
 }
 
-export type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
-
-async function withConnection<T>(run: (query: Query) => Promise<T>, options?: { skipReady?: boolean }): Promise<T> {
+async function withConnection<T>(run: (query: Query, exec: Exec) => Promise<T>, options?: { skipReady?: boolean }): Promise<T> {
   if (!options?.skipReady) await ready();
   if (databaseUrl !== "") {
-    pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    const client = await pool.connect();
+    const client = await getPool().connect();
     const query: Query = async (text, params = []) => (await client.query(text, params)).rows as never;
+    const exec: Exec = async (sqlText) => {
+      await client.query(sqlText);
+    };
     try {
-      return await run(query);
+      return await run(query, exec);
     } finally {
       client.release();
     }
   }
   const query: Query = (text, params = []) => raw(text, params);
-  return run(query);
+  const exec: Exec = async (sqlText) => {
+    if (!local) throw new Error("Local database has not started.");
+    await local.exec(sqlText);
+  };
+  return run(query, exec);
+}
+
+async function migrationFiles(): Promise<{ name: string; sql: string }[]> {
+  const dir = path.join(process.cwd(), "migrations");
+  const names = (await readdir(dir).catch(() => [])).filter((file) => file.endsWith(".sql")).sort();
+  if (names.length === 0) return embeddedMigrations;
+  const files = [];
+  for (const name of names) files.push({ name, sql: await readFile(path.join(dir, name), "utf8") });
+  return files;
+}
+
+async function ensureSchema(query: Query, exec: Exec): Promise<void> {
+  await query("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())");
+  const done = new Set((await query<{ name: string }>("select name from schema_migrations")).map((row) => row.name));
+  for (const file of await migrationFiles()) {
+    if (done.has(file.name)) continue;
+    await query("begin");
+    try {
+      await exec(file.sql);
+      await query("insert into schema_migrations (name) values ($1) on conflict (name) do nothing", [file.name]);
+      await query("commit");
+    } catch (error) {
+      try {
+        await query("rollback");
+      } catch {
+        // The statement already aborted the transaction.
+      }
+      throw error;
+    }
+  }
+}
+
+async function openBooks(): Promise<void> {
+  await withConnection(async (query, exec) => {
+    if (databaseUrl !== "") await query("select pg_advisory_lock(7272742)");
+    try {
+      await ensureSchema(query, exec);
+      const seeded = await query<{ value: string }>("select value from meta where key = 'seeded'");
+      if (seeded.length === 0) {
+        const { seedDatabase } = await import("./seed");
+        await seedDatabase(query);
+      }
+    } catch (error) {
+      try {
+        await query("rollback");
+      } catch {
+        // Nothing to roll back, or the connection is already closed.
+      }
+      throw error;
+    } finally {
+      if (databaseUrl !== "") {
+        try {
+          await query("select pg_advisory_unlock(7272742)");
+        } catch {
+          // The connection failed before the lock could be released.
+        }
+      }
+    }
+  }, { skipReady: true });
 }
 
 async function boot(): Promise<void> {
@@ -44,24 +128,21 @@ async function boot(): Promise<void> {
     await mkdir(path.dirname(dir), { recursive: true });
     local = new PGlite(dir);
     await local.waitReady;
-    const migrations = path.join(process.cwd(), "migrations");
-    const files = (await readdir(migrations).catch(() => [])).filter((file) => file.endsWith(".sql")).sort();
-    for (const file of files) await local.exec(await readFile(path.join(migrations, file), "utf8"));
-  } else {
-    pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    await openBooks();
+    return;
   }
-  await withConnection(async (query) => {
-    if (databaseUrl !== "") await query("select pg_advisory_lock(7272742)");
-    try {
-      const seeded = await query<{ value: string }>("select value from meta where key = 'seeded'");
-      if (seeded.length === 0) {
-        const { seedDatabase } = await import("./seed");
-        await seedDatabase(query);
-      }
-    } finally {
-      if (databaseUrl !== "") await query("select pg_advisory_unlock(7272742)");
+  try {
+    await openBooks();
+  } catch (error) {
+    if (!relaxSsl && sslFailure(error)) {
+      relaxSsl = true;
+      await pool?.end().catch(() => undefined);
+      pool = undefined;
+      await openBooks();
+      return;
     }
-  }, { skipReady: true });
+    throw error;
+  }
 }
 
 export async function ready(): Promise<void> {

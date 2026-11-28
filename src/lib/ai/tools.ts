@@ -153,7 +153,7 @@ export function executeTool(name: string, args: Record<string, unknown>, ctx: To
         const view = viewAt(ctx, asOf);
         const needle = String(args.brand_id ?? args.brand_name ?? "").toLowerCase();
         const brand = view.brands.find((row) => row.id.toLowerCase() === needle || row.name.toLowerCase() === needle);
-        if (!brand) return { error: `No brand matching “${needle}” is in the books on ${asOf}.` };
+        if (!brand) return { error: `No brand matching "${needle}" is in the books on ${asOf}.` };
         const history = ctx.world.qualifications.filter((row) => row.brandId === brand.id && row.at <= view.cutoff);
         const interactions = ctx.world.interactions.filter((row) => row.brandId === brand.id && row.at <= view.cutoff).length;
         return { brand, qualificationHistory: history.map((row) => ({ status: row.status, reason: row.reason, at: row.at, campaignId: row.campaignId })), interactions, opportunities: view.opportunities.filter((row) => row.brandId === brand.id).map(compactOpp) };
