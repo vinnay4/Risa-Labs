@@ -229,7 +229,7 @@ export function ForecastForm({ values, asOf, readOnly }: { values: { collectionR
   );
 }
 
-export function ModelForm({ current }: { current: string }) {
+export function ModelForm({ current, readOnly = false }: { current: string; readOnly?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState("");
@@ -237,25 +237,25 @@ export function ModelForm({ current }: { current: string }) {
     <div className="space-y-3">
       <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); start(async () => { const result = await chooseModel(String(data.get("model"))); setMessage(result.ok ? "Model saved." : result.error || "Could not save."); if (result.ok) router.refresh(); }); }}>
         <label className="text-[12px] text-muted">Model
-          <select name="model" defaultValue={current} className="mt-1 block h-9 rounded-lg border border-line bg-card px-2 text-sm text-ink">
+          <select name="model" defaultValue={current} disabled={readOnly || pending} className="mt-1 block h-9 rounded-lg border border-line bg-card px-2 text-sm text-ink">
             {CHAT_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
           </select>
         </label>
-        <button disabled={pending} className="h-9 rounded-lg bg-navy px-3 text-sm text-white">Save</button>
+        <button disabled={readOnly || pending} className="h-9 rounded-lg bg-navy px-3 text-sm text-white">Save</button>
       </form>
-      <button disabled={pending} onClick={() => start(async () => { const result = await checkModel(current === "deterministic" ? "gemini-3.5-flash-lite" : current); setMessage(result.detail); })} className="text-[12px] underline">Test the live connection</button>
+      <button disabled={readOnly || pending} onClick={() => start(async () => { const result = await checkModel(current === "deterministic" ? "gemini-3.5-flash-lite" : current); setMessage(result.detail); })} className="text-[12px] underline">Test the live connection</button>
       {message && <p className="text-[12px] leading-5 text-muted">{message}</p>}
     </div>
   );
 }
 
-export function ResetDemo() {
+export function ResetDemo({ readOnly = false }: { readOnly?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   return (
     <div>
-      <button disabled={pending} onClick={() => { if (!confirm("This restores the source book and the simulated ledger. Workspace edits will be removed.")) return; start(async () => { const result = await restoreDemo(); if (!result.ok) setError(result.error || "Reset failed."); else router.refresh(); }); }} className="rounded-lg border border-bad px-3 py-2 text-sm text-bad">Reset demo data</button>
+      <button disabled={readOnly || pending} onClick={() => { if (readOnly || !confirm("This restores the source book and the simulated ledger. Workspace edits will be removed.")) return; start(async () => { const result = await restoreDemo(); if (!result.ok) setError(result.error || "Reset failed."); else router.refresh(); }); }} className="rounded-lg border border-bad px-3 py-2 text-sm text-bad">Reset demo data</button>
       {error && <p className="mt-2 text-[12px] text-bad">{error}</p>}
     </div>
   );

@@ -22,13 +22,16 @@ async function main() {
   if (deal?.stage !== "proposal_sent") throw new Error(`O053 stage is ${deal?.stage}`);
   if (after.totals.weightedOpenCash === 610_500) throw new Error("weighted cash did not move after the stage change");
   const proposalId = "PR-SMOKE";
+  await sql(`insert into ai_conversations (conversation_id, title, owner_sub) values ('CV-SMOKE', 'Smoke', 'smoke')`);
   await sql(
-    `insert into ai_action_proposals (proposal_id, kind, title, payload) values ($1,'create_tasks','Smoke proposal',$2::jsonb)`,
+    `insert into ai_action_proposals (proposal_id, conversation_id, kind, title, payload) values ($1,'CV-SMOKE','create_tasks','Smoke proposal',$2::jsonb)`,
     [proposalId, JSON.stringify({ kind: "create_tasks", tasks: [{ title: "Approved smoke task", ownerId: "T02" }] })],
   );
-  const approved = await decideProposal(proposalId, "approve");
+  const stranger = await decideProposal(proposalId, "approve", "someone-else");
+  if (stranger.ok) throw new Error("another viewer applied the proposal");
+  const approved = await decideProposal(proposalId, "approve", "smoke");
   if (!approved.ok) throw new Error(approved.error || "proposal was not applied");
-  const again = await decideProposal(proposalId, "approve");
+  const again = await decideProposal(proposalId, "approve", "smoke");
   if (again.ok) throw new Error("a decided proposal was applied twice");
   const reset = await resetWorkspace();
   if (!reset.ok) throw new Error(reset.error || "reset failed");

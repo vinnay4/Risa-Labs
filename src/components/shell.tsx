@@ -24,7 +24,7 @@ const NAV = [
 
 interface Option { id: string; name: string }
 
-export function Shell({ children, eventName, workspace, historyStart, historyEnd, trustPass, campaigns, owners, industries }: {
+export function Shell({ children, eventName, workspace, historyStart, historyEnd, trustPass, campaigns, owners, industries, notice }: {
   children: React.ReactNode;
   eventName: string;
   workspace: string;
@@ -34,6 +34,7 @@ export function Shell({ children, eventName, workspace, historyStart, historyEnd
   campaigns: Option[];
   owners: Option[];
   industries: string[];
+  notice?: string | null;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -130,6 +131,7 @@ export function Shell({ children, eventName, workspace, historyStart, historyEnd
           </div>
         </header>
         <main className="px-4 py-6 lg:px-6">
+          {notice && <div className="mb-5 rounded-xl border border-amber/40 bg-[#f8efd8] px-4 py-2.5 text-[13px] leading-5 text-amber">{notice}</div>}
           {historical && <div className="mb-5 rounded-xl border border-amber/40 bg-[#f8efd8] px-4 py-2.5 text-[12px] font-semibold tracking-[0.08em] text-amber">HISTORICAL SNAPSHOT - DATA AS OF {asOf}</div>}
           {children}
         </main>
@@ -166,7 +168,7 @@ function Palette({ onClose, query, setQuery, go, ask }: { onClose: () => void; q
   useEffect(() => {
     if (query.trim().length < 2) return;
     const handle = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(query)}`).then((response) => response.json()).then(setHits).catch(() => undefined);
+      fetch(`/api/search?q=${encodeURIComponent(query)}`).then(async (response) => { if (response.ok) setHits(await response.json()); }).catch(() => undefined);
     }, 120);
     return () => clearTimeout(handle);
   }, [query]);

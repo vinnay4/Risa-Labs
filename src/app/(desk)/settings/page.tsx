@@ -1,16 +1,18 @@
 import { ForecastForm, ModelForm, ResetDemo } from "@/components/editors";
 import { PageIntro, Panel, PanelHead } from "@/components/ui";
-import { getSetting } from "@/lib/books";
+import { currentActor } from "@/lib/actor";
 import { sourceTrust } from "@/lib/domain/trust";
 import { load } from "@/lib/load";
+import { viewerPrefs } from "@/lib/prefs";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const desk = await load(await searchParams);
   const trust = sourceTrust(desk.world);
-  const model = await getSetting<string>("model");
-  const current = typeof model === "string" ? model : "gemini-3.8-flash";
+  const who = await currentActor();
+  const prefs = who.ok ? await viewerPrefs(who.actor.sub) : { model: "deterministic", geminiConsent: false };
+  const current = prefs.model;
   const a = desk.view.assumptions;
   return (
     <div>
@@ -22,12 +24,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Panel className="p-5">
           <PanelHead title="Model" kicker="Server side only" />
-          <div className="p-5 pt-0"><ModelForm current={current} /><p className="mt-3 text-[12px] leading-5 text-muted">The same choice sits in the chat menu, so a busy model can be swapped without leaving the conversation. The key stays on the server. If the call fails, the answer is labelled as a workspace calculation.</p></div>
+          <div className="p-5 pt-0"><ModelForm current={current} readOnly={desk.readOnly} /><p className="mt-3 text-[12px] leading-5 text-muted">The same choice sits in the chat menu. A live model sends the question and the book to Google only after you allow it there. The key stays on the server. If the call fails, the answer is labelled as a workspace calculation.</p></div>
         </Panel>
         <Panel className="p-5">
           <p className="text-sm font-semibold">Source checkpoints {trust.pass ? "hold" : "have drifted"}</p>
           <ul className="mt-3 max-h-48 space-y-1 overflow-y-auto text-[12px]">{trust.checks.map((check) => <li key={check.label} className={check.ok ? "text-muted" : "text-bad"}>{check.label}: {check.actual} {check.ok ? "" : `(expected ${check.expected})`}</li>)}</ul>
-          <div className="mt-4"><ResetDemo /></div>
+          <div className="mt-4"><ResetDemo readOnly={desk.readOnly} /></div>
         </Panel>
       </div>
     </div>

@@ -8,23 +8,10 @@ const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 let pool: pg.Pool | undefined;
 let local: PGlite | undefined;
 let starting: Promise<void> | undefined;
-let relaxSsl = false;
-
-function connectionString(): string {
-  if (!relaxSsl) return databaseUrl;
-  const stripped = databaseUrl.replace(/([?&])sslmode=[^&]*/gi, "$1").replace(/[?&]$/, "");
-  const join = stripped.includes("?") ? "&" : "?";
-  return `${stripped}${join}sslmode=no-verify`;
-}
 
 function getPool(): pg.Pool {
-  pool ??= new pg.Pool({ connectionString: connectionString(), max: 5, connectionTimeoutMillis: 15_000 });
+  pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5, connectionTimeoutMillis: 15_000 });
   return pool;
-}
-
-function sslFailure(error: unknown): boolean {
-  const message = (error instanceof Error ? error.message : String(error)).toLowerCase();
-  return message.includes("self-signed") || message.includes("unable to verify") || message.includes("certificate") || message.includes("no encryption") || message.includes("pg_hba") || message.includes("ssl");
 }
 
 export type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
@@ -131,18 +118,7 @@ async function boot(): Promise<void> {
     await openBooks();
     return;
   }
-  try {
-    await openBooks();
-  } catch (error) {
-    if (!relaxSsl && sslFailure(error)) {
-      relaxSsl = true;
-      await pool?.end().catch(() => undefined);
-      pool = undefined;
-      await openBooks();
-      return;
-    }
-    throw error;
-  }
+  await openBooks();
 }
 
 export async function ready(): Promise<void> {

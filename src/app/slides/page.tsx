@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireDesk } from "@/lib/actor";
 import { getWorld } from "@/lib/books";
 import { EMPTY_FILTERS } from "@/lib/domain/types";
 import { assemble } from "@/lib/domain/view";
@@ -9,6 +10,7 @@ import { inr, num } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function SlidesPage() {
+  await requireDesk();
   let world: Awaited<ReturnType<typeof getWorld>>;
   try {
     world = await getWorld();
