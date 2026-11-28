@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { getWorld } from "@/lib/books";
+import { EMPTY_FILTERS } from "@/lib/domain/types";
+import { assemble } from "@/lib/domain/view";
+import { inr, num } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
+
+export default async function SlidesPage() {
+  const world = await getWorld();
+  const view = assemble(world, EMPTY_FILTERS(world.event.historyEnd));
+  const t = view.totals;
+  const byId = Object.fromEntries(view.campaigns.map((row) => [row.id, row]));
+  const idle = view.brands.filter((brand) => brand.status === "qualified" && brand.opportunityIds.length === 0).length;
+  const negotiating = view.opportunities.filter((deal) => deal.stage === "negotiating");
+  const gap = view.cashTarget - t.contractedCash;
+  return (
+    <main className="min-h-screen bg-navy px-6 py-8 text-[#e7ebf2] print:bg-[#101827] print:p-0">
+      <style>{`@page { size: 13.5in 7.6in; margin: 0.35in; } @media print { .print-sheet { min-height: 0 !important; height: auto; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; } .print-break { break-after: page; page-break-after: always; } }`}</style>
+      <div className="no-print mx-auto mb-6 flex max-w-[1100px] items-center justify-between text-sm text-[#9aabbf]">
+        <Link href="/" className="hover:text-white">Back to the book</Link>
+        <p>Print these three sheets. The figures are read from the same engine as the dashboard.</p>
+      </div>
+      <Slide last={false} kicker="Vinnay Gupta · Challenge B · Bengaluru · CampusFest 2025">
+        <h1 className="max-w-[16ch] text-[54px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">₹30 LAKH BEFORE THE FIRST GATE OPENS.</h1>
+        <p className="mt-5 max-w-3xl text-[15px] leading-6 text-[#c5d0de]">The ₹25 lakh base and ₹30 lakh stretch are planning choices for cash collected before the 12 April gate. They are not results, and they are not in the source workbook. The book underneath is a fictional operating history. The market around it is Bengaluru.</p>
+        <div className="mt-8 grid grid-cols-4 gap-3">
+          <Fact label="Qualified" value={`${num(t.qualified)} / ${view.target?.qualified ?? "—"}`} note="Ahead of the revised plan." />
+          <Fact label="Partnerships" value={`${num(t.partners)} / ${view.target?.partnerships ?? "—"}`} note="Behind. This is the miss." />
+          <Fact label="Confirmed cash" value={inr(t.contractedCash)} note={`${inr(t.contractedInKind)} in-kind sits beside it and is not cash.`} />
+          <Fact label="Collected, simulated" value={inr(t.collected)} note={`${inr(t.overdue)} overdue. No source receipt exists.`} />
+        </div>
+        <p className="mt-6 max-w-3xl text-[13px] leading-5 text-[#9aabbf]">Weighted open cash is {inr(t.weightedOpenCash)} against a {inr(gap)} gap from contracted cash to the ₹25 lakh plan, about {t.coverage == null ? "—" : `${t.coverage.toFixed(1)}×`} coverage. The floor we set ourselves is 2×. Coverage this thin is not a cushion. {num(idle)} qualified brands have no opportunity at all.</p>
+        <p className="mt-4 max-w-3xl text-[12px] leading-5 text-[#8ea0b5]">Bengaluru Urban had 1,107 colleges in AISHE 2022–23. Census 2011 put the district at 96.2 lakh people, 90.9% urban. Tracxn, via the New Indian Express, counted 52 of India’s 124 unicorns here in 2025, and 32% of India tech funding against Mumbai’s 18%. Inc42 puts the city’s D2C funding second, not first. Tracxn’s November 2026 count is 1,354 internet-first brands, 224 of them funded. The buyer exists. A logo on a flex does not make them pay.</p>
+      </Slide>
+      <Slide last={false} kicker="The constraint">
+        <h1 className="max-w-[18ch] text-[48px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">STOP BUYING ATTENTION. START BUYING CONVERSION.</h1>
+        <p className="mt-5 max-w-3xl text-[15px] leading-6 text-[#c5d0de]">Every rupee of the {inr(t.contractedCash)} confirmed cash is associated with three motions: warm introductions {inr(byId.SC02?.confirmedCash ?? 0)}, creator referrals {inr(byId.SC05?.confirmedCash ?? 0)} and the partner form {inr(byId.SC04?.confirmedCash ?? 0)}. Generic email reached {num(byId.SC01?.brandsReached ?? 0)} brands and confirmed {inr(byId.SC01?.confirmedCash ?? 0)}. LinkedIn reached {num(byId.SC03?.brandsReached ?? 0)} and confirmed {inr(byId.SC03?.confirmedCash ?? 0)}. Revival confirmed nothing. That is an association in this book. It is not a law of warm versus cold.</p>
+        <div className="mt-8 grid grid-cols-3 gap-4">
+          <Fact label="Where the next rupee goes" value="35 / 30 / 15" note="Warm introductions, creator referrals, the partner form. Ten percent stays on revival. Ten percent funds a vertical outbound test that has not been run." />
+          <Fact label="What stops" value="Email · LinkedIn" note="They bought reach. They did not buy a partnership. Scaling them spends the rupee we are short." />
+          <Fact label="What is already late" value={`${negotiating.length} deals`} note={`${inr(negotiating.reduce((sum, deal) => sum + deal.proposed, 0))} proposed, all quiet long enough to be stale. The largest is the first call, not a new list.`} />
+        </div>
+        <p className="mt-6 text-[12px] leading-5 text-[#8ea0b5]">Belkins put the 2025 cold-email reply rate at 0.45% across 7.5 million emails. Gong’s figure is 344 cold emails for one meeting. Neither number is this festival. Both say that more undifferentiated outbound is an expensive way to stand still. Collection has the same shape: Atradius found 63% of Indian B2B credit sales overdue in 2025. Our simulated ledger is not their study, and it already shows cash sitting past due.</p>
+      </Slide>
+      <Slide last kicker="The rule for the next rupee">
+        <h1 className="max-w-[16ch] text-[48px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">EVERY BET EARNS ITS NEXT RUPEE.</h1>
+        <div className="mt-6 grid grid-cols-2 gap-6">
+          <div>
+            <p className="text-[15px] leading-6 text-[#c5d0de]">Five hypotheses are on the books. A result is scale, iterate, stop or inconclusive. Inconclusive is the honest outcome when the sample is below the minimum we set. The interval is Wilson’s. A normal approximation on nineteen brands would pretend to a precision the sample does not have.</p>
+            <ul className="mt-4 space-y-2 text-[13px] leading-5 text-[#c5d0de]">
+              <li>Warm introductions stay, and they are not declared a proven lift. The sample is small and there is no control.</li>
+              <li>Creator referrals are the same: ahead on rupees, inconclusive as an experiment.</li>
+              <li>Vertical outbound is not started. Its rates in the scenario are assumptions, printed as assumptions.</li>
+              <li>The partner form is the baseline, not a miracle. Revival is a different audience from the hypothesis it is sometimes asked to prove.</li>
+            </ul>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#172235] p-5">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-brass">What this desk will not say</p>
+            <ul className="mt-3 space-y-2 text-[13px] leading-5 text-[#c5d0de]">
+              <li>That ₹30 lakh was collected. It was not.</li>
+              <li>That a simulated receipt is a bank credit. The workbook has no ledger.</li>
+              <li>That an activation link raised attendance. The source says it does not establish that.</li>
+              <li>That a positive reply qualified a brand, or that an email sent is a brand reached.</li>
+              <li>That festival rate cards from other campuses, in other years, are Bengaluru’s price.</li>
+            </ul>
+            <p className="mt-4 text-[12px] leading-5 text-[#8ea0b5]">FICCI-EY put organised live events at ₹14,500 crore in 2025, heading toward ₹19,600 crore by 2028. WPP’s sporting-nation figure, ₹7,943 crore with cricket at 81%, is a proxy for attention, not a college-fest rate card. The operating system is what makes the next rupee accountable. The market only says the room is worth walking into.</p>
+          </div>
+        </div>
+      </Slide>
+    </main>
+  );
+}
+
+function Slide({ kicker, children, last = false }: { kicker: string; children: React.ReactNode; last?: boolean }) {
+  return (
+    <section className={`print-sheet mx-auto mb-8 flex min-h-[640px] max-w-[1100px] flex-col justify-between rounded-3xl bg-[#101827] px-10 py-9 shadow-2xl print:mb-0 print:rounded-none print:shadow-none ${last ? "" : "print-break"}`}>
+      <div>{children}</div>
+      <p className="mt-8 text-[12px] tracking-[0.04em] text-[#c5d0de]">{kicker}</p>
+    </section>
+  );
+}
+
+function Fact({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-[#172235] p-4">
+      <p className="text-[10px] uppercase tracking-[0.14em] text-[#8ea0b5]">{label}</p>
+      <p className="num mt-2 text-[22px] text-white">{value}</p>
+      <p className="mt-2 text-[12px] leading-5 text-[#b7c3d4]">{note}</p>
+    </div>
+  );
+}
