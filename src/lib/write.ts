@@ -539,7 +539,18 @@ export async function dismissOnboarding(): Promise<void> {
   await sql(`insert into settings (key, value) values ('onboarding', 'false'::jsonb) on conflict (key) do update set value = 'false'::jsonb, updated_at = now()`);
 }
 
+const resets: number[] = [];
+
+function allowReset(): boolean {
+  const now = Date.now();
+  while (resets.length && now - resets[0] > 60_000) resets.shift();
+  if (resets.length >= 2) return false;
+  resets.push(now);
+  return true;
+}
+
 export async function resetWorkspace(): Promise<Result> {
+  if (!allowReset()) return fail("The demo was just reset. Wait a minute before resetting it again.");
   try {
     await resetDemoDb();
     invalidateWorld();

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getWorld } from "@/lib/books";
 import { EMPTY_FILTERS } from "@/lib/domain/types";
 import { assemble } from "@/lib/domain/view";
+import { rankBets } from "@/lib/domain/bets";
+import { cashPath } from "@/lib/domain/path";
 import { inr, num } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,10 @@ export default async function SlidesPage() {
   const idle = view.brands.filter((brand) => brand.status === "qualified" && brand.opportunityIds.length === 0).length;
   const negotiating = view.opportunities.filter((deal) => deal.stage === "negotiating");
   const gap = view.cashTarget - t.contractedCash;
+  const path = cashPath(view);
+  const board = rankBets(view);
+  const invest = board.bets.filter((bet) => bet.stance === "double_down").sort((a, b) => a.rank - b.rank);
+  const rejected = board.bets.filter((bet) => bet.stance === "reject");
   return (
     <main className="min-h-screen bg-navy px-6 py-8 text-[#e7ebf2] print:bg-[#101827] print:p-0">
       <style>{`@page { size: 13.5in 7.6in; margin: 0.35in; } @media print { .print-sheet { min-height: 0 !important; height: auto; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; } .print-break { break-after: page; page-break-after: always; } }`}</style>
@@ -36,17 +42,16 @@ export default async function SlidesPage() {
           <Fact label="Confirmed cash" value={inr(t.contractedCash)} note={`${inr(t.contractedInKind)} in-kind sits beside it and is not cash.`} />
           <Fact label="Collected, simulated" value={inr(t.collected)} note={`${inr(t.overdue)} overdue. No source receipt exists.`} />
         </div>
-        <p className="mt-6 max-w-3xl text-[13px] leading-5 text-[#9aabbf]">Weighted open cash is {inr(t.weightedOpenCash)} against a {inr(gap)} gap from contracted cash to the ₹25 lakh plan, about {t.coverage == null ? "-" : `${t.coverage.toFixed(1)}×`} coverage. The floor we set ourselves is 2×. Coverage this thin is not a cushion. {num(idle)} qualified brands have no opportunity at all.</p>
+        <p className="mt-6 max-w-3xl text-[13px] leading-5 text-[#9aabbf]">The model, with no new logos: {inr(path.collected)} collected, plus {inr(path.recoverableOutstanding)} if outstanding recovers at the stated rate, plus {inr(path.weightedExpected)} if the weighted pipeline collects at the stated rate. That projects {inr(path.bookProjected)}, which is {inr(Math.max(0, path.gapToBase))} short of the ₹25 lakh base and {inr(Math.max(0, path.gapToStretch))} short of the stretch. Coverage of the contracted gap is {t.coverage == null ? "-" : `${t.coverage.toFixed(1)}×`} against a 2× floor, on a remaining gap of {inr(gap)}. {num(idle)} qualified brands have no opportunity at all. Attainment is collected cash over the plan, not this projection.</p>
         <p className="mt-4 max-w-3xl text-[12px] leading-5 text-[#8ea0b5]">Bengaluru Urban had 1,107 colleges in AISHE 2022-23. Census 2011 put the district at 96.2 lakh people, 90.9% urban. Tracxn, via the New Indian Express, counted 52 of the 124 Indian unicorns in this city in 2025, and 32% of India tech funding against 18% in Mumbai. Inc42 ranks D2C funding here second, not first. The Tracxn count for November 2026 is 1,354 internet-first brands, 224 of them funded. The buyer exists. A logo on a flex does not make them pay.</p>
       </Slide>
       <Slide last={false} kicker="The constraint">
         <h1 className="max-w-[18ch] text-[48px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">STOP BUYING ATTENTION. START BUYING CONVERSION.</h1>
         <p className="mt-5 max-w-3xl text-[15px] leading-6 text-[#c5d0de]">Every rupee of the {inr(t.contractedCash)} confirmed cash is associated with three motions: warm introductions {inr(byId.SC02?.confirmedCash ?? 0)}, creator referrals {inr(byId.SC05?.confirmedCash ?? 0)} and the partner form {inr(byId.SC04?.confirmedCash ?? 0)}. Generic email reached {num(byId.SC01?.brandsReached ?? 0)} brands and confirmed {inr(byId.SC01?.confirmedCash ?? 0)}. LinkedIn reached {num(byId.SC03?.brandsReached ?? 0)} and confirmed {inr(byId.SC03?.confirmedCash ?? 0)}. Revival confirmed nothing. That is an association in this book. It is not a law of warm versus cold.</p>
-        <div className="mt-8 grid grid-cols-3 gap-4">
-          <Fact label="Where the next rupee goes" value="35 / 30 / 15" note="Warm introductions, creator referrals, the partner form. Ten percent stays on revival. Ten percent funds a vertical outbound test that has not been run." />
-          <Fact label="What stops" value="Email · LinkedIn" note="They bought reach. They did not buy a partnership. Scaling them spends the rupee we are short." />
-          <Fact label="What is already late" value={`${negotiating.length} deals`} note={`${inr(negotiating.reduce((sum, deal) => sum + deal.proposed, 0))} proposed, all quiet long enough to be stale. The largest is the first call, not a new list.`} />
-        </div>
+        <ol className="mt-6 space-y-2 text-[13px] leading-5 text-[#c5d0de]">
+          {invest.map((bet) => <li key={bet.id}>{bet.rank}. {bet.name}: {inr(bet.expectedInr)}. {bet.inBook ? "Already inside the projection." : "One share of a single budget."} {bet.kill}</li>)}
+        </ol>
+        <p className="mt-4 text-[13px] leading-5 text-[#9aabbf]">Rejected: {rejected.map((bet) => bet.name).join(", ") || "none"}. Confirmed cash is zero after a large reach, and keeping their budget models {inr(rejected.reduce((sum, bet) => sum + bet.expectedInr, 0))}. {negotiating.length} negotiating deals, {inr(negotiating.reduce((sum, deal) => sum + deal.proposed, 0))} proposed, are the first call. Not a new list.</p>
         <p className="mt-6 text-[12px] leading-5 text-[#8ea0b5]">Belkins put the 2025 cold-email reply rate at 0.45% across 7.5 million emails. Gong counts 344 cold emails for one meeting. Neither number is this festival. Both say that more undifferentiated outbound is an expensive way to stand still. Collection has the same shape: Atradius found 63% of Indian B2B credit sales overdue in 2025. Our simulated ledger is not their study, and it already shows cash sitting past due.</p>
       </Slide>
       <Slide last kicker="The rule for the next rupee">
@@ -55,10 +60,7 @@ export default async function SlidesPage() {
           <div>
             <p className="text-[15px] leading-6 text-[#c5d0de]">Five hypotheses are on the books. A result is scale, iterate, stop or inconclusive. Inconclusive is the honest outcome when the sample is below the minimum we set. The interval is a Wilson interval. A normal approximation on nineteen brands would pretend to a precision the sample does not have.</p>
             <ul className="mt-4 space-y-2 text-[13px] leading-5 text-[#c5d0de]">
-              <li>Warm introductions stay, and they are not declared a proven lift. The sample is small and there is no control.</li>
-              <li>Creator referrals are the same: ahead on rupees, inconclusive as an experiment.</li>
-              <li>Vertical outbound is not started. Its rates in the scenario are assumptions, printed as assumptions.</li>
-              <li>The partner form is the baseline, not a miracle. Revival is a different audience from the hypothesis it is sometimes asked to prove.</li>
+              {invest.map((bet) => <li key={bet.id}>{bet.name}. Watch: {bet.kpi} Stop: {bet.kill}</li>)}
             </ul>
           </div>
           <div className="rounded-2xl border border-white/10 bg-[#172235] p-5">

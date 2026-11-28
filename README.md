@@ -81,6 +81,8 @@ Projected cash, before any new acquisition, is collected cash, plus outstanding 
 
 Coverage is weighted open cash divided by the gap between contracted cash and the planning target. The floor of 2× is an assumption. The book is under it.
 
+The cash path on the command centre adds four stocks and stops there: collected, outstanding times the recovery assumption, uninvoiced contracted cash times the collection assumption, and weighted open cash times the collection assumption. On 20 April that projection is short of both ₹25 lakh and ₹30 lakh. The five bets are ranked from that same snapshot. Forcing a decision on the negotiating book, and collecting the overdue invoices, are already inside the projection. Warm introductions, creator referrals and the partner form share one workspace budget. Generic email and LinkedIn are rejected because confirmed cash is zero after 30 or more brands. Their modelled collection, if they keep their own budget, is zero. A channel you create in Campaign Studio is marked USER and starts with no source history.
+
 ## Scenarios
 
 A scenario does not put an existing opportunity through the funnel again. Existing projected cash is the book. Incremental brands are budget divided by observed cost per brand, capped by weekly capacity times weeks, then converted at the observed response, qualification and cash-win rates. With zero weeks left, incremental cash is zero even if the budget doubles. After 12 April a four-week plan is labelled as a forward model, not as cash that can still arrive before the gate.
@@ -150,7 +152,7 @@ The collection rule is a labelled simulation. It is not a reconstruction of a ba
 | Open pipeline | Prospecting, contacted, proposal sent, negotiating. Lost and withdrawn are out. |
 | Weighted open cash | Open cash proposed value times the stage probability assumption. |
 | Invoiced / collected / outstanding / overdue | Ledger rules above. Simulated unless a row says USER. |
-| Attainment | Collected divided by the cash planning target. |
+| Attainment | Collected divided by the cash planning target. It is not the book projection. |
 | Coverage | Weighted open cash divided by the gap from contracted cash to the planning target. |
 | Response rate | Responding brands divided by brands reached. |
 | Qualification rate | Qualified brands divided by responding brands, inside one campaign. |

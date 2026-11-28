@@ -3,7 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { getWorld } from "./books";
 import { probeGemini } from "./ai/gemini";
-import { decideProposal, addNote, addObservation, commentOnTask, createTasks, deleteInvoice, deleteTask, guardDate, patchOpportunity, recordDecision, resetWorkspace, saveAssumptions, saveCashGoal, saveInvoice, savePayment, setBudget, setModel, setQualification, setRadar, setStage, updateTask } from "./write";
+import { EMPTY_FILTERS } from "./domain/types";
+import { assemble } from "./domain/view";
+import { inr } from "./format";
+import { decideProposal, addNote, addObservation, commentOnTask, createTasks, deleteInvoice, deleteTask, guardDate, patchOpportunity, recordDecision, resetWorkspace, saveAssumptions, saveCampaign, saveCashGoal, saveInvoice, savePayment, setBudget, setModel, setQualification, setRadar, setStage, updateTask, type Result } from "./write";
+
+async function bookNow(asOf: string) {
+  const world = await getWorld();
+  const totals = assemble(world, EMPTY_FILTERS(asOf || world.event.historyEnd), { lite: true }).totals;
+  return { weighted: totals.weightedOpenCash, contracted: totals.contractedCash, collected: totals.collected };
+}
+
+function moved(before: { weighted: number; contracted: number; collected: number }, after: { weighted: number; contracted: number; collected: number }) {
+  const verb = (delta: number) => (delta === 0 ? "is unchanged" : delta > 0 ? `is up ${inr(delta)}` : `is down ${inr(Math.abs(delta))}`);
+  return `Saved. Weighted open cash ${verb(after.weighted - before.weighted)} at ${inr(after.weighted)}. Confirmed cash ${verb(after.contracted - before.contracted)} at ${inr(after.contracted)}. Collected stays ${inr(after.collected)} until a receipt is recorded.`;
+}
 
 async function openFor(asOf: string) {
   return guardDate(asOf);
@@ -13,16 +27,20 @@ function refresh() {
   revalidatePath("/", "layout");
 }
 
-export async function moveStage(opportunityId: string, stage: string, asOf: string) {
+export async function moveStage(opportunityId: string, stage: string, asOf: string): Promise<Result & { note?: string }> {
+  const before = await bookNow(asOf);
   const result = await setStage({ opportunityId, stage, asOf });
-  if (result.ok) refresh();
-  return result;
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, note: moved(before, await bookNow(asOf)) };
 }
 
-export async function editOpportunity(input: { opportunityId: string; ownerId?: string | null; proposed?: number; nextAction?: string | null; nextActionDue?: string | null; expectedClose?: string | null; asOf?: string }) {
+export async function editOpportunity(input: { opportunityId: string; ownerId?: string | null; proposed?: number; nextAction?: string | null; nextActionDue?: string | null; expectedClose?: string | null; asOf?: string }): Promise<Result & { note?: string }> {
+  const before = await bookNow(input.asOf ?? "");
   const result = await patchOpportunity(input);
-  if (result.ok) refresh();
-  return result;
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, note: moved(before, await bookNow(input.asOf ?? "")) };
 }
 
 export async function assignOwners(ids: string[], ownerId: string, asOf: string) {
@@ -76,8 +94,28 @@ export async function changeBudget(campaignId: string, budgetInr: number, asOf: 
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await setBudget(campaignId, budgetInr);
-  if (result.ok) refresh();
-  return result;
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, note: "Saved. This budget is a workspace figure. Confirmed cash does not move, because a budget is not revenue." };
+}
+
+export async function createCampaign(input: { name: string; channel: string; ownerId?: string; budgetInr: number; objective: string; asOf: string }) {
+  const blocked = await openFor(input.asOf);
+  if (blocked) return blocked;
+  const result = await saveCampaign({
+    name: input.name,
+    channel: input.channel,
+    ownerId: input.ownerId,
+    budgetInr: input.budgetInr,
+    objective: input.objective,
+    audience: "Entered in the workspace.",
+    notes: "Created in Campaign Studio. Not in the source workbook.",
+    status: "active",
+    asOf: input.asOf,
+  });
+  if (!result.ok) return result;
+  refresh();
+  return { ok: true, id: result.id, note: `Saved ${result.id}. It is marked USER and now sits in the campaign table. It has no source history, so confirmed cash stays where it was.` };
 }
 
 export async function writeInvoice(input: { opportunityId: string; amount: number; issueDate: string; dueDate: string; notes?: string; asOf?: string }) {

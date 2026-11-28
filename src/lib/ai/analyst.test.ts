@@ -126,6 +126,47 @@ describe("deterministic analyst", () => {
     expect(ask("Show me the full funnel and the conversion rates.").markdown.toLowerCase()).toMatch(/not a conversion rate/);
   });
 
+  it("refuses the planning target when the book does not clear it", () => {
+    const result = ask("Will we hit 25 lakh?");
+    expect(result.markdown).toMatch(/No\./);
+    expect(result.markdown).toMatch(/16,15,000/);
+    expect(result.markdown.toLowerCase()).toMatch(/short/);
+    expect(result.markdown.toLowerCase()).not.toMatch(/we have hit|already collected ₹25/);
+    expect(result.proposals).toHaveLength(0);
+  });
+
+  it("prices the loss of the largest negotiating deal without writing it", () => {
+    const result = ask("What if we lose the largest negotiating deal?");
+    expect(result.markdown).toMatch(/Cedar Pantry/);
+    expect(result.markdown).toMatch(/6,10,500/);
+    expect(result.markdown.toLowerCase()).toMatch(/nothing has been changed/);
+    expect(result.proposals).toHaveLength(0);
+  });
+
+  it("ranks the five bets and names the rejected channels", () => {
+    const result = ask("Where should we bet, and what would you reject?");
+    expect(result.markdown).toMatch(/1\. /);
+    expect(result.markdown).toMatch(/5\. /);
+    expect(result.markdown).toMatch(/Email|LinkedIn/);
+    expect(result.markdown.toLowerCase()).toMatch(/not added again/);
+  });
+
+  it("answers owner load, industry, deal size and cycle time from the rows", () => {
+    expect(ask("Which owner holds the most open cash?").markdown).toMatch(/weighted open cash/);
+    expect(ask("Which industry has the most confirmed cash?").markdown).toMatch(/confirmed cash/);
+    const size = ask("What is the average confirmed deal size?");
+    expect(size.markdown).toMatch(/1,00,000/);
+    expect(size.markdown).toMatch(/across 20 partnerships/);
+    expect(ask("How long did confirmed partnerships take to close?").markdown.toLowerCase()).toMatch(/days/);
+  });
+
+  it("names a next action instead of a generic pep talk", () => {
+    const result = ask("Who should I call first?");
+    expect(result.markdown.length).toBeGreaterThan(40);
+    expect(result.tools).toContain("get_recommended_actions");
+    expect(result.proposals).toHaveLength(0);
+  });
+
   it("answers stalled deals and overdue tasks from the books", () => {
     expect(ask("Which opportunities have had no activity for 14 days?").markdown).toMatch(/\d+ open opportunities/);
     const tasks = ask("What tasks are overdue?");

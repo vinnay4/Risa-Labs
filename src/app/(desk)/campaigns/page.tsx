@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CampaignForm } from "@/components/editors";
 import { PageIntro, Panel } from "@/components/ui";
 import { inr, inrCompact, num, pct } from "@/lib/format";
 import { load } from "@/lib/load";
@@ -9,7 +10,12 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const desk = await load(await searchParams);
   return (
     <div>
-      <PageIntro kicker="Campaign studio" title="What each motion is associated with" lede="Brands reached, responding brands, qualified brands and confirmed cash are different counts. A campaign on a deal is an observation, not a cause. Budgets and spend are simulated management figures." />
+      <PageIntro kicker="Campaign studio" title="What each motion is associated with" lede="Brands reached, responding brands, qualified brands and confirmed cash are different counts. A campaign on a deal is an observation, not a cause. Budgets and spend are simulated management figures. A campaign you create is marked USER and appears in this table immediately. It does not inherit source history." />
+      <Panel className="mb-4 p-5">
+        <h2 className="text-sm font-semibold">New campaign</h2>
+        <p className="mb-3 mt-1 text-[12px] leading-5 text-muted">Use this when the five bets are not enough and you want a motion the source workbook never had. Confirmed cash stays at zero until a deal is attributed to it.</p>
+        <CampaignForm asOf={desk.filters.asOf} readOnly={desk.readOnly} owners={desk.world.team.map((member) => ({ id: member.id, name: member.name }))} />
+      </Panel>
       <Panel>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[880px] text-left text-sm">

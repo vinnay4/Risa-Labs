@@ -2,7 +2,11 @@ import Link from "next/link";
 import { Trend } from "@/components/charts";
 import { Chip, Kpi, PageIntro, Panel, PanelHead } from "@/components/ui";
 import { load } from "@/lib/load";
-import { delta, positionBrief } from "@/lib/domain/view";
+import { rankBets } from "@/lib/domain/bets";
+import { cashPath } from "@/lib/domain/path";
+import { buildRadar } from "@/lib/domain/radar";
+import { EMPTY_FILTERS } from "@/lib/domain/types";
+import { assemble, delta, positionBrief } from "@/lib/domain/view";
 import { sourceTrust } from "@/lib/domain/trust";
 import { inr, inrCompact, num, pct } from "@/lib/format";
 
@@ -16,6 +20,12 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const brief = positionBrief(view);
   const qualifiedAhead = view.target ? t.qualified >= view.target.qualified : false;
   const partnersBehind = view.target ? t.partners < view.target.partnerships : false;
+  const path = cashPath(view);
+  const board = rankBets(view);
+  const topBet = board.bets.find((bet) => bet.rank === 1);
+  const gate = view.asOf > "2025-04-11" ? cashPath(assemble(desk.world, EMPTY_FILTERS("2025-04-11"), { lite: true })) : null;
+  const alerts = buildRadar(desk.world, view, desk.world.tasks).slice(0, 3);
+  const rateAt: Record<string, number> = { contacted: 0, responded: 1, qualified: 2, opportunities: 3, proposals: 4, confirmed: 5 };
   const move = (current: number, previous: number | null | undefined) => {
     const gap = delta(current, previous);
     return gap == null ? null : `${gap > 0 ? "+" : ""}${inr(gap)} vs prior week`;
@@ -23,6 +33,14 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
   return (
     <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+        <p className="text-muted">Vinnay Gupta · Challenge B · Bengaluru · cash collected before the gate</p>
+        <div className="flex gap-2">
+          <Link href="/slides" className="rounded-lg border border-line bg-card px-3 py-1.5">Three slides</Link>
+          <Link href="/strategy" className="rounded-lg border border-line bg-card px-3 py-1.5">Five bets</Link>
+          <Link href="/guide" className="rounded-lg border border-line bg-card px-3 py-1.5">Demo</Link>
+        </div>
+      </div>
       <PageIntro kicker={view.historical ? "Historical books" : "Command centre"} title="Where the book stands" lede={brief[0]} aside={<Link href={`/intelligence?ask=${encodeURIComponent("Why are we at risk of missing our sponsorship cash target, and what should we do about it?")}`} className="rounded-xl bg-navy px-4 py-2 text-sm text-white">Ask why</Link>} />
       {qualifiedAhead && partnersBehind && (
         <Panel className="mb-5 border-amber/40 bg-[#f8efd8] px-5 py-4">
@@ -35,11 +53,34 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <Kpi label="Confirmed cash" value={inr(t.contractedCash)} tag="SOURCE" note={`${num(t.confirmedCashDeals)} cash partnerships. In-kind ${inr(t.contractedInKind)} is excluded.`} delta={move(t.contractedCash, view.previous?.contractedCash)} />
         <Kpi label="Weighted open cash" value={inr(t.weightedOpenCash)} tag="ASSUMPTION" note={`On ${inr(t.openProposedCash)} of open cash proposals, using stage probabilities.`} />
         <Kpi label="Cash planning target" value={inr(view.cashTarget)} tag="ASSUMPTION" note={`Stretch ${inr(view.stretchTarget)}. A workspace choice, not a source target.`} />
-        <Kpi label="Attainment" value={t.attainment == null ? "-" : pct(t.attainment)} tag="MODELLED" tone={t.attainment != null && t.attainment < 1 ? "amber" : "good"} note="Simulated cash collected divided by the planning target." />
+        <Kpi label="Attainment" value={t.attainment == null ? "-" : pct(t.attainment)} tag="SIMULATED" tone={t.attainment != null && t.attainment < 1 ? "amber" : "good"} note="Completed receipts divided by the planning target. The projection below is a different number." />
         <Kpi label="Partnerships" value={`${num(t.partners)} / ${view.target?.partnerships ?? "-"}`} tag="SOURCE" tone={partnersBehind ? "bad" : "good"} note={view.target ? view.target.label : "No target in force."} delta={view.previous ? `${delta(t.partners, view.previous.partners) ?? 0} vs prior week` : null} />
         <Kpi label="Qualified brands" value={`${num(t.qualified)} / ${view.target?.qualified ?? "-"}`} tag="SOURCE" tone={qualifiedAhead ? "good" : "amber"} note="Latest qualification status. A positive reply is not included." />
         <Kpi label="Receivables" value={inr(t.outstanding)} tag="SIMULATED" tone={t.overdue > 0 ? "bad" : "neutral"} note={`${inr(t.overdue)} of that is overdue on this date.`} />
       </div>
+
+      <Panel className="mt-5 p-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Why the number is or is not believable</p>
+        <p className="mt-2 max-w-4xl text-sm leading-6">Collected cash is {inr(path.collected)}. If outstanding comes in at the {pct(path.recoveryRate)} recovery assumption, that adds {inr(path.recoverableOutstanding)}. Uninvoiced contracted cash at the collection assumption adds {inr(path.uninvoicedExpected)}. Weighted open cash at the same rate adds {inr(path.weightedExpected)}. The book, with no new logos, projects {inr(path.bookProjected)}. That is {path.gapToBase > 0 ? `${inr(path.gapToBase)} short of` : `${inr(Math.abs(path.gapToBase))} past`} the {inr(path.baseTarget)} base, and {path.gapToStretch > 0 ? `${inr(path.gapToStretch)} short of` : `${inr(Math.abs(path.gapToStretch))} past`} the {inr(path.stretchTarget)} stretch. {path.afterGate ? "This date is after the 12 April gate, so a new-acquisition plan is not cash that can still arrive before it." : "There is still time before the 12 April gate."}</p>
+        <p className="mt-2 text-[12px] leading-5 text-muted">{topBet ? (topBet.inBook ? `The first bet, ${topBet.name}, is worth ${inr(topBet.expectedInr)} and is already inside that projection. Adding it again would count the same deals twice. ` : `The first bet, ${topBet.name}, models ${inr(topBet.expectedInr)} of new collection. That figure is not inside the projection above. `) : null}<Link href="/strategy" className="underline">The five bets</Link> keep the book and the new budget apart.</p>
+      </Panel>
+      {gate && (
+        <Panel className="mt-4 px-5 py-4">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber">Last day the gate was still shut</p>
+          <p className="mt-1 text-sm leading-6">On 11 April the book projected {inr(gate.bookProjected)}, with {inr(gate.collected)} collected. Today it projects {inr(path.bookProjected)}, with {inr(path.collected)} collected. The miss was already in the book before the gate. <Link href="/?asOf=2025-04-11" className="underline">Open the desk on 11 April</Link></p>
+        </Panel>
+      )}
+      {alerts.length > 0 && (
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          {alerts.map((alert) => (
+            <Panel key={alert.key} className="p-4">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-muted">{alert.severity} · {alert.ownerName ?? "Unassigned"}</p>
+              <h2 className="mt-1 text-sm font-semibold"><Link href="/radar">{alert.title}</Link></h2>
+              <p className="mt-2 text-[12px] leading-5 text-muted">{alert.action}{alert.impactInr != null ? ` Modelled impact ${inr(alert.impactInr)}.` : ""}</p>
+            </Panel>
+          ))}
+        </div>
+      )}
 
       <div className="mt-5 grid gap-4 xl:grid-cols-5">
         <Panel className="xl:col-span-3">
@@ -68,6 +109,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               <li key={step.key} className="px-5 py-3">
                 <div className="flex items-baseline justify-between"><span className="text-sm">{step.label}</span><span className="num text-sm">{num(step.count)}</span></div>
                 <p className="mt-1 text-[12px] leading-5 text-muted">{step.definition}</p>
+                {view.rates[rateAt[step.key]] && <p className="mt-1 text-[12px] leading-5">{view.rates[rateAt[step.key]].label}: {view.rates[rateAt[step.key]].value == null ? "-" : pct(view.rates[rateAt[step.key]].value)} · {view.rates[rateAt[step.key]].note}</p>}
               </li>
             ))}
           </ol>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Building2, FlaskConical, History, Kanban, LayoutDashboard, ListTodo, Megaphone, Radar, Search, Settings, SlidersHorizontal, Sparkles, Wallet } from "lucide-react";
+import { Building2, FlaskConical, History, Kanban, LayoutDashboard, ListChecks, ListTodo, Megaphone, Radar, Search, Settings, SlidersHorizontal, Sparkles, Wallet } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Copilot } from "./copilot";
 
@@ -17,6 +17,7 @@ const NAV = [
   { href: "/experiments", label: "Experiments", icon: FlaskConical },
   { href: "/tasks", label: "Tasks", icon: ListTodo },
   { href: "/scenarios", label: "Scenarios", icon: SlidersHorizontal },
+  { href: "/strategy", label: "Bets", icon: ListChecks },
   { href: "/time", label: "Time Machine", icon: History },
   { href: "/intelligence", label: "FESTRA Intelligence", icon: Sparkles },
 ];
@@ -56,7 +57,10 @@ export function Shell({ children, eventName, workspace, historyStart, historyEnd
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  useEffect(() => { if (ask) setOpen(true); }, [ask]);
+  useEffect(() => {
+    if (pathname.startsWith("/intelligence")) setOpen(false);
+    else if (ask) setOpen(true);
+  }, [ask, pathname]);
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params.toString());
@@ -71,7 +75,7 @@ export function Shell({ children, eventName, workspace, historyStart, historyEnd
 
   return (
     <div className="min-h-screen">
-      <aside className={cn("fixed inset-y-0 left-0 z-30 w-[232px] flex-col overflow-y-auto bg-navy text-[#d5dbe6]", menu ? "flex" : "hidden lg:flex")}>
+      <aside className={cn("fixed inset-y-0 left-0 z-30 w-[232px] flex-col overflow-hidden bg-navy text-[#d5dbe6]", menu ? "flex" : "hidden lg:flex")}>
         <div className="px-5 pb-4 pt-5">
           <div className="flex items-center gap-2.5">
             <Mark />
@@ -82,7 +86,7 @@ export function Shell({ children, eventName, workspace, historyStart, historyEnd
           </div>
           <p className="mt-3 text-[11px] leading-4 text-[#8ea0b8]">{eventName}</p>
         </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
+        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3">
           {NAV.map((item) => {
             const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;

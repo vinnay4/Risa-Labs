@@ -592,7 +592,7 @@ function totalsOf(brands: ResolvedBrand[], opps: ResolvedOpp[], assumptions: Ass
     uninvoicedContracted: uninvoiced,
     projectedCash: Math.round(projected),
     projectedWithoutIncremental: Math.round(projected),
-    attainment: goal.target > 0 ? projected / goal.target : null,
+    attainment: goal.target > 0 ? collected / goal.target : null,
     observedCollection: invoiced > 0 ? collected / invoiced : null,
     coverage: gap > 0 ? weightedOpenCash / gap : null,
     gapToContract: gap,

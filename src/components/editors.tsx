@@ -2,43 +2,48 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addTaskComment, addTasks, changeBudget, changeQualification, changeTask, checkModel, chooseModel, editOpportunity, logDecision, logObservation, moveStage, radarState, removeInvoice, removeTask, restoreDemo, saveForecast, saveGoals, writeInvoice, writeNote, writePayment } from "@/lib/actions";
+import { addTaskComment, addTasks, changeBudget, changeQualification, changeTask, checkModel, chooseModel, createCampaign, editOpportunity, logDecision, logObservation, moveStage, radarState, removeInvoice, removeTask, restoreDemo, saveForecast, saveGoals, writeInvoice, writeNote, writePayment } from "@/lib/actions";
 import { CHAT_MODELS } from "@/lib/ai/models";
 
 function useRefresh() {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  function run(work: () => Promise<{ ok: boolean; error?: string }>) {
+  const [note, setNote] = useState("");
+  function run(work: () => Promise<{ ok: boolean; error?: string; note?: string }>) {
     setError("");
+    setNote("");
     start(async () => {
       const result = await work();
       if (!result.ok) setError(result.error || "That change was not saved.");
-      else router.refresh();
+      else {
+        if (result.note) setNote(result.note);
+        router.refresh();
+      }
     });
   }
-  return { pending, error, run };
+  return { pending, error, note, run };
 }
 
-export function Notice({ pending, error }: { pending: boolean; error: string }) {
-  if (!error && !pending) return null;
-  return <p className={`mt-2 text-[12px] ${error ? "text-bad" : "text-muted"}`}>{error || "Saving."}</p>;
+export function Notice({ pending, error, note }: { pending: boolean; error: string; note?: string }) {
+  if (!error && !pending && !note) return null;
+  return <p className={`mt-2 text-[12px] ${error ? "text-bad" : note && !pending ? "text-good" : "text-muted"}`}>{error || (pending ? "Saving." : note)}</p>;
 }
 
 export function StageMove({ id, stage, asOf, readOnly }: { id: string; stage: string; asOf: string; readOnly: boolean }) {
-  const { pending, error, run } = useRefresh();
+  const { pending, error, note, run } = useRefresh();
   return (
     <label className="text-[12px] text-muted">Stage
       <select disabled={readOnly || pending} defaultValue={stage} onChange={(event) => run(() => moveStage(id, event.target.value, asOf))} className="ml-2 h-8 rounded-md border border-line bg-card px-2 text-ink">
         {["prospecting", "contacted", "proposal_sent", "negotiating", "partner_confirmed", "lost", "withdrawn"].map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}
       </select>
-      <Notice pending={pending} error={error} />
+      <Notice pending={pending} error={error} note={note} />
     </label>
   );
 }
 
 export function DealEditor({ id, proposed, ownerId, nextAction, nextActionDue, expectedClose, owners, asOf, readOnly }: { id: string; proposed: number; ownerId: string | null; nextAction: string | null; nextActionDue: string | null; expectedClose: string | null; owners: { id: string; name: string }[]; asOf: string; readOnly: boolean }) {
-  const { pending, error, run } = useRefresh();
+  const { pending, error, note, run } = useRefresh();
   return (
     <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => {
       event.preventDefault();
@@ -56,7 +61,7 @@ export function DealEditor({ id, proposed, ownerId, nextAction, nextActionDue, e
       <Field name="due" label="Next action due" type="date" defaultValue={nextActionDue ?? ""} />
       <Field name="close" label="Expected close" type="date" defaultValue={expectedClose ?? ""} />
       <div className="flex items-end"><button disabled={readOnly || pending} className="h-9 rounded-lg bg-navy px-3 text-sm text-white">Save deal</button></div>
-      <Notice pending={pending} error={error} />
+      <Notice pending={pending} error={error} note={note} />
     </form>
   );
 }
@@ -136,12 +141,12 @@ export function CommentBox({ taskId, asOf, readOnly }: { taskId: string; asOf: s
 }
 
 export function BudgetBox({ campaignId, budget, asOf, readOnly }: { campaignId: string; budget: number; asOf: string; readOnly: boolean }) {
-  const { pending, error, run } = useRefresh();
+  const { pending, error, note, run } = useRefresh();
   return (
     <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); run(() => changeBudget(campaignId, Number(data.get("budget")), asOf)); }}>
       <Field name="budget" label="Workspace budget (₹)" defaultValue={String(budget)} />
       <button disabled={readOnly || pending} className="h-9 rounded-lg bg-navy px-3 text-sm text-white">Update</button>
-      <Notice pending={pending} error={error} />
+      <Notice pending={pending} error={error} note={note} />
     </form>
   );
 }
@@ -289,6 +294,64 @@ function Field({ name, label, defaultValue, type = "text" }: { name: string; lab
     <label className="text-[12px] text-muted">{label}
       <input name={name} type={type} defaultValue={defaultValue} className="mt-1 h-9 w-full rounded-lg border border-line bg-card px-2 text-sm text-ink" />
     </label>
+  );
+}
+
+export function CampaignForm({ asOf, readOnly, owners }: { asOf: string; readOnly: boolean; owners: { id: string; name: string }[] }) {
+  const { pending, error, note, run } = useRefresh();
+  return (
+    <form className="grid gap-2 sm:grid-cols-2" onSubmit={(event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      run(async () => {
+        const result = await createCampaign({ name: String(data.get("name") || ""), channel: String(data.get("channel") || "other"), ownerId: String(data.get("owner") || ""), budgetInr: Number(data.get("budget") || 0), objective: String(data.get("objective") || ""), asOf });
+        if (result.ok) form.reset();
+        return result;
+      });
+    }}>
+      <Field name="name" label="Campaign name" />
+      <label className="text-[12px] text-muted">Channel
+        <select name="channel" className="mt-1 h-9 w-full rounded-lg border border-line bg-card px-2 text-sm text-ink">
+          {["email", "introduction", "linkedin", "web_inbound", "other"].map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}
+        </select>
+      </label>
+      <label className="text-[12px] text-muted">Owner
+        <select name="owner" className="mt-1 h-9 w-full rounded-lg border border-line bg-card px-2 text-sm text-ink">
+          <option value="">Unassigned</option>
+          {owners.map((owner) => <option key={owner.id} value={owner.id}>{owner.name}</option>)}
+        </select>
+      </label>
+      <Field name="budget" label="Budget (₹)" defaultValue="0" />
+      <Field name="objective" label="What this motion is for" />
+      <button disabled={readOnly || pending} className="h-9 rounded-lg bg-navy px-3 text-sm text-white sm:w-fit">Create campaign</button>
+      <Notice pending={pending} error={error} note={note || undefined} />
+    </form>
+  );
+}
+
+export function ExperimentAction({ recommendation, campaignId, campaignName, budget, experimentName, asOf, readOnly }: { recommendation: string; campaignId: string | null; campaignName?: string; budget: number; experimentName: string; asOf: string; readOnly: boolean }) {
+  const { pending, error, note, run } = useRefresh();
+  if (recommendation === "inconclusive" || recommendation === "not_started") {
+    return <p className="mt-4 text-sm leading-6 text-muted">{recommendation === "not_started" ? "No observation yet, so there is no budget to move." : "The sample is below the minimum. Moving the budget now would pretend the test had finished."}</p>;
+  }
+  const label = recommendation === "stop" ? `Set ${campaignName ?? "this campaign"} budget to zero` : recommendation === "scale" ? `Add ₹20,000 to ${campaignName ?? "this campaign"}` : `Create a rewrite task for ${experimentName}`;
+  return (
+    <div className="mt-4">
+      <button disabled={readOnly || pending || (recommendation !== "iterate" && !campaignId)} onClick={() => {
+        if (readOnly) return;
+        if (recommendation === "iterate") {
+          run(() => addTasks([{ title: `Rewrite the offer: ${experimentName}`, description: "The experiment landed between the failure and success thresholds. Change the offer before spending more.", priority: "high", due: asOf, campaignId }], asOf));
+          return;
+        }
+        if (!campaignId) return;
+        const next = recommendation === "stop" ? 0 : budget + 20_000;
+        if (!confirm(`${label}? Confirmed cash will not change.`)) return;
+        run(() => changeBudget(campaignId, next, asOf));
+      }} className="h-9 rounded-lg bg-navy px-3 text-sm text-white">{label}</button>
+      {!campaignId && recommendation !== "iterate" && <p className="mt-2 text-[12px] text-muted">This experiment is not tied to a campaign, so the budget cannot move from here.</p>}
+      <Notice pending={pending} error={error} note={note} />
+    </div>
   );
 }
 

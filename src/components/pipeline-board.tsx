@@ -36,6 +36,7 @@ export function PipelineBoard({ deals, owners, asOf, readOnly, mode }: { deals: 
   const [picked, setPicked] = useState<string[]>([]);
   const [pending, setPending] = useState<{ id: string; stage: string; name: string } | null>(null);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const [columns, setColumns] = useState<string[]>([...COLUMNS]);
   useEffect(() => {
     const stored = window.localStorage.getItem("festra-columns");
@@ -85,7 +86,11 @@ export function PipelineBoard({ deals, owners, asOf, readOnly, mode }: { deals: 
     if (!pending) return;
     const result = await moveStage(pending.id, pending.stage, asOf);
     if (!result.ok) setError(result.error || "The stage was not changed.");
-    else router.refresh();
+    else {
+      setError("");
+      setNote(result.note || "Saved.");
+      router.refresh();
+    }
     setPending(null);
   }
 
@@ -93,6 +98,7 @@ export function PipelineBoard({ deals, owners, asOf, readOnly, mode }: { deals: 
     return (
       <div>
         {error && <p className="mb-3 text-sm text-bad">{error}</p>}
+        {note && <p className="mb-3 text-sm text-good">{note}</p>}
         <div className="flex gap-3 overflow-x-auto pb-2">
           {STAGES.map((stage) => {
             const column = deals.filter((deal) => deal.stage === stage);
@@ -141,6 +147,7 @@ export function PipelineBoard({ deals, owners, asOf, readOnly, mode }: { deals: 
         )}
       </div>
       {error && <p className="mb-2 text-sm text-bad">{error}</p>}
+      {note && <p className="mb-2 text-sm text-good">{note}</p>}
       <div className="overflow-x-auto rounded-2xl border border-line bg-card">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-line text-[11px] uppercase tracking-[0.12em] text-muted">

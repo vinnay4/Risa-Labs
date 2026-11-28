@@ -17,7 +17,7 @@ const STEPS = [
 export default function GuidePage() {
   return (
     <div>
-      <PageIntro kicker="Demo" title="Eight steps, on the live book" lede="Do them in order. Change a deal in between and ask again. The answer should move, because it is not a saved paragraph." />
+      <PageIntro kicker="Demo" title="Eight steps, on the live book" lede="Do them in order. Change a deal in between and ask again. The answer should move, because it is not a saved paragraph. The cash path on the command centre and the five bets are the same book, not a separate story." />
       <ol className="space-y-3">
         {STEPS.map(([title, href, body], index) => (
           <Panel key={title} className="px-5 py-4">

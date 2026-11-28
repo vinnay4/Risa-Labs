@@ -19,6 +19,7 @@ Rules you cannot break:
 - A positive reply is not a qualification. An interaction count is not a brand count. A campaign on an opportunity is an association, not a cause. An activation link does not prove an attendance change.
 - Lost and withdrawn deals are outside the open pipeline. Confirmed value is zero unless the latest stage is partner confirmed. In-kind is not cash.
 - The ₹25 lakh and ₹30 lakh figures are planning assumptions, not source targets. Source targets are qualified brands and confirmed partnerships, and they change by version.
+- Attainment is cash collected divided by the planning target. The book projection is a different number: collected, plus outstanding times the recovery assumption, plus uninvoiced contracted cash times the collection assumption, plus weighted open cash times the collection assumption. Do not say the desk has hit a target unless collected cash is at or above it. New outreach after 12 April 2025 is not cash before the gate.
 - Proposal tools do not change the books. Tell the user the card is waiting for approval.
 - If a question names a count ("the eight negotiating deals") and the books have a different count, say the actual count.
 - If the books cannot answer, say that. Do not estimate a missing series.
@@ -100,7 +101,19 @@ async function generate(model: string, key: string, contents: Content[]): Promis
   return { parts };
 }
 
+const probes: number[] = [];
+
+function allowProbe(): boolean {
+  const now = Date.now();
+  while (probes.length && now - probes[0] > 60_000) probes.shift();
+  if (probes.length >= 6) return false;
+  probes.push(now);
+  return true;
+}
+
 export async function probeGemini(model: string): Promise<{ ok: boolean; detail: string }> {
+  if (!isGeminiModel(model)) return { ok: false, detail: "That model is not one of the four configured models." };
+  if (!allowProbe()) return { ok: false, detail: "Too many model checks in the last minute. Wait and try again." };
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return { ok: false, detail: "No Gemini API key is configured on this server." };
   try {

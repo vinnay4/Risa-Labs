@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ExperimentForms } from "@/components/editors";
+import { ExperimentAction, ExperimentForms } from "@/components/editors";
 import { PageIntro, Panel } from "@/components/ui";
 import { readExperiment } from "@/lib/domain/experiments";
 import { pct } from "@/lib/format";
@@ -37,6 +37,7 @@ export default async function ExperimentPage({ params, searchParams }: { params:
           <p className="mt-4 text-[11px] uppercase tracking-[0.14em] text-muted">Observations</p>
           <ul className="mt-2 text-sm">{observations.map((row) => <li key={row.id}>{row.observedOn}: {row.conversions}/{row.exposures}. {row.note}</li>)}{observations.length === 0 && <li className="text-muted">None recorded.</li>}</ul>
           {decisions.length > 0 && <p className="mt-3 text-sm">Human decision: {decisions[decisions.length - 1].decision}. {decisions[decisions.length - 1].rationale}</p>}
+          <ExperimentAction recommendation={read.recommendation} campaignId={experiment.campaignId} campaignName={desk.view.campaigns.find((row) => row.id === experiment.campaignId)?.name} budget={desk.view.campaigns.find((row) => row.id === experiment.campaignId)?.budget ?? experiment.budgetInr} experimentName={experiment.name} asOf={desk.filters.asOf} readOnly={desk.readOnly} />
         </Panel>
       </div>
       <Panel className="mt-4 p-5"><ExperimentForms experimentId={experiment.id} asOf={desk.filters.asOf} readOnly={desk.readOnly} /></Panel>
