@@ -24,7 +24,18 @@ async function touch(query: Query, entry: { action: string; entityType: string; 
   await query(`update meta set value = (value::int + 1)::text where key = 'data_version'`);
 }
 
+const recentWrites: number[] = [];
+
+function allowWrite(): boolean {
+  const now = Date.now();
+  while (recentWrites.length && now - recentWrites[0] > 60_000) recentWrites.shift();
+  if (recentWrites.length >= 40) return false;
+  recentWrites.push(now);
+  return true;
+}
+
 async function change<T>(work: (query: Query, day: string) => Promise<T>): Promise<T> {
+  if (!allowWrite()) throw new Error("Too many changes in the last minute. Wait and try again.");
   const day = await workspaceDay();
   const result = await transaction((query) => work(query, day));
   invalidateWorld();
@@ -519,6 +530,7 @@ export async function recordDecision(input: { experimentId: string; decision: st
 export async function setModel(model: string): Promise<Result> {
   const allowed = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "deterministic"];
   if (!allowed.includes(model)) return fail("That model is not available in this workspace.");
+  if (!allowWrite()) return fail("Too many changes in the last minute. Wait and try again.");
   await sql(`insert into settings (key, value) values ('model', $1::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()`, [JSON.stringify(model)]);
   return { ok: true };
 }
@@ -561,6 +573,7 @@ export async function applyProposal(payload: Record<string, unknown>, actor = "F
 }
 
 export async function decideProposal(proposalId: string, decision: "approve" | "reject"): Promise<Result> {
+  if (!allowWrite()) return fail("Too many changes in the last minute. Wait and try again.");
   const next = decision === "approve" ? "applying" : "rejected";
   const rows = await sql<{ payload: unknown }>(
     `update ai_action_proposals set status = $2 where proposal_id = $1 and status = 'pending' returning payload`,
