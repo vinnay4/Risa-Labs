@@ -1,26 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireWriter } from "./actor";
 import { getWorld } from "./books";
 import { probeGemini } from "./ai/gemini";
-import { isChatModel } from "./ai/models";
-import { saveGeminiConsent, saveViewerModel } from "./prefs";
 import { EMPTY_FILTERS } from "./domain/types";
 import { assemble } from "./domain/view";
 import { inr } from "./format";
-import { decideProposal, addNote, addObservation, commentOnTask, createTasks, deleteInvoice, deleteTask, guardDate, patchOpportunity, recordDecision, resetWorkspace, saveAssumptions, saveCampaign, saveCashGoal, saveInvoice, savePayment, setBudget, setQualification, setRadar, setStage, updateTask, type Result } from "./write";
+import { decideProposal, addNote, addObservation, commentOnTask, createTasks, deleteInvoice, deleteTask, guardDate, patchOpportunity, recordDecision, resetWorkspace, saveAssumptions, saveCampaign, saveCashGoal, saveInvoice, savePayment, setBudget, setModel, setQualification, setRadar, setStage, updateTask, type Result } from "./write";
 
 async function bookNow(asOf: string) {
   const world = await getWorld();
   const totals = assemble(world, EMPTY_FILTERS(asOf || world.event.historyEnd), { lite: true }).totals;
   return { weighted: totals.weightedOpenCash, contracted: totals.contractedCash, collected: totals.collected };
-}
-
-async function signed(): Promise<{ ok: true; sub: string } | { ok: false; error: string }> {
-  const writer = await requireWriter();
-  if (!writer.ok) return writer;
-  return { ok: true, sub: writer.actor.sub };
 }
 
 function moved(before: { weighted: number; contracted: number; collected: number }, after: { weighted: number; contracted: number; collected: number }) {
@@ -37,8 +28,6 @@ function refresh() {
 }
 
 export async function moveStage(opportunityId: string, stage: string, asOf: string): Promise<Result & { note?: string }> {
-  const who = await signed();
-  if (!who.ok) return who;
   const before = await bookNow(asOf);
   const result = await setStage({ opportunityId, stage, asOf });
   if (!result.ok) return result;
@@ -47,8 +36,6 @@ export async function moveStage(opportunityId: string, stage: string, asOf: stri
 }
 
 export async function editOpportunity(input: { opportunityId: string; ownerId?: string | null; proposed?: number; nextAction?: string | null; nextActionDue?: string | null; expectedClose?: string | null; asOf?: string }): Promise<Result & { note?: string }> {
-  const who = await signed();
-  if (!who.ok) return who;
   const before = await bookNow(input.asOf ?? "");
   const result = await patchOpportunity(input);
   if (!result.ok) return result;
@@ -57,8 +44,6 @@ export async function editOpportunity(input: { opportunityId: string; ownerId?: 
 }
 
 export async function assignOwners(ids: string[], ownerId: string, asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   for (const opportunityId of ids) {
     const result = await patchOpportunity({ opportunityId, ownerId, asOf });
     if (!result.ok) return result;
@@ -68,16 +53,12 @@ export async function assignOwners(ids: string[], ownerId: string, asOf: string)
 }
 
 export async function changeQualification(brandId: string, status: string, reason: string, asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const result = await setQualification({ brandId, status, reason, asOf });
   if (result.ok) refresh();
   return result;
 }
 
 export async function addTasks(tasks: { title: string; description?: string; ownerId?: string | null; brandId?: string | null; opportunityId?: string | null; campaignId?: string | null; priority?: string; due?: string | null }[], asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await createTasks(tasks);
@@ -86,8 +67,6 @@ export async function addTasks(tasks: { title: string; description?: string; own
 }
 
 export async function changeTask(input: { taskId: string; title?: string; status?: string; ownerId?: string | null; priority?: string; due?: string | null; notes?: string; asOf: string }) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(input.asOf);
   if (blocked) return blocked;
   const result = await updateTask(input);
@@ -96,8 +75,6 @@ export async function changeTask(input: { taskId: string; title?: string; status
 }
 
 export async function removeTask(taskId: string, asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await deleteTask(taskId);
@@ -106,8 +83,6 @@ export async function removeTask(taskId: string, asOf: string) {
 }
 
 export async function addTaskComment(taskId: string, body: string, asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await commentOnTask(taskId, "Workspace", body);
@@ -116,8 +91,6 @@ export async function addTaskComment(taskId: string, body: string, asOf: string)
 }
 
 export async function changeBudget(campaignId: string, budgetInr: number, asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await setBudget(campaignId, budgetInr);
@@ -127,8 +100,6 @@ export async function changeBudget(campaignId: string, budgetInr: number, asOf: 
 }
 
 export async function createCampaign(input: { name: string; channel: string; ownerId?: string; budgetInr: number; objective: string; asOf: string }) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(input.asOf);
   if (blocked) return blocked;
   const result = await saveCampaign({
@@ -148,24 +119,18 @@ export async function createCampaign(input: { name: string; channel: string; own
 }
 
 export async function writeInvoice(input: { opportunityId: string; amount: number; issueDate: string; dueDate: string; notes?: string; asOf?: string }) {
-  const who = await signed();
-  if (!who.ok) return who;
   const result = await saveInvoice(input);
   if (result.ok) refresh();
   return result;
 }
 
 export async function writePayment(input: { invoiceId: string; amount: number; receiptDate: string; notes?: string; asOf?: string }) {
-  const who = await signed();
-  if (!who.ok) return who;
   const result = await savePayment(input);
   if (result.ok) refresh();
   return result;
 }
 
 export async function removeInvoice(invoiceId: string, asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await deleteInvoice(invoiceId);
@@ -174,8 +139,6 @@ export async function removeInvoice(invoiceId: string, asOf: string) {
 }
 
 export async function writeNote(entityType: string, entityId: string, body: string, asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await addNote(entityType, entityId, body, "Workspace");
@@ -184,8 +147,6 @@ export async function writeNote(entityType: string, entityId: string, body: stri
 }
 
 export async function radarState(key: string, status: string, asOf: string, snoozedUntil?: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await setRadar(key, status, snoozedUntil);
@@ -194,8 +155,6 @@ export async function radarState(key: string, status: string, asOf: string, snoo
 }
 
 export async function saveForecast(input: { collectionRate: number; outstandingRecovery: number; coverageFloor: number; weeklyOutreachCapacity: number; negotiating: number; proposal: number; contacted: number; prospecting: number; asOf: string }) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(input.asOf);
   if (blocked) return blocked;
   const world = await getWorld();
@@ -219,8 +178,6 @@ export async function saveForecast(input: { collectionRate: number; outstandingR
 }
 
 export async function saveGoals(target: number, stretch: number, asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
   const result = await saveCashGoal(target, stretch);
@@ -229,48 +186,30 @@ export async function saveGoals(target: number, stretch: number, asOf: string) {
 }
 
 export async function chooseModel(model: string) {
-  const who = await signed();
-  if (!who.ok) return who;
-  if (!isChatModel(model)) return { ok: false, error: "That model is not available." };
-  await saveViewerModel(who.sub, model);
-  refresh();
-  return { ok: true };
-}
-
-export async function setGeminiConsent(consent: boolean) {
-  const who = await signed();
-  if (!who.ok) return who;
-  await saveGeminiConsent(who.sub, consent === true);
-  return { ok: true };
+  const result = await setModel(model);
+  if (result.ok) refresh();
+  return result;
 }
 
 export async function checkModel(model: string) {
-  const who = await signed();
-  if (!who.ok) return { ok: false, detail: who.error };
   return probeGemini(model);
 }
 
 export async function restoreDemo() {
-  const who = await signed();
-  if (!who.ok) return who;
   const result = await resetWorkspace();
   if (result.ok) refresh();
   return result;
 }
 
 export async function resolveProposal(proposalId: string, decision: "approve" | "reject", asOf: string) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(asOf);
   if (blocked) return blocked;
-  const result = await decideProposal(proposalId, decision, who.sub);
+  const result = await decideProposal(proposalId, decision);
   if (result.ok) refresh();
   return result;
 }
 
 export async function logObservation(input: { experimentId: string; observedOn: string; exposures: number; conversions: number; note?: string; asOf: string }) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(input.asOf);
   if (blocked) return blocked;
   const result = await addObservation(input);
@@ -279,8 +218,6 @@ export async function logObservation(input: { experimentId: string; observedOn: 
 }
 
 export async function logDecision(input: { experimentId: string; decision: string; rationale: string; asOf: string }) {
-  const who = await signed();
-  if (!who.ok) return who;
   const blocked = await openFor(input.asOf);
   if (blocked) return blocked;
   const result = await recordDecision({ ...input, decidedBy: "Workspace" });

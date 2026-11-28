@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, PenLine, X } from "lucide-react";
-import { chooseModel, resolveProposal, setGeminiConsent } from "@/lib/actions";
-import { CHAT_MODELS, isChatModel, modelLabel, type ChatModelId } from "@/lib/ai/models";
+import { chooseModel, resolveProposal } from "@/lib/actions";
+import { CHAT_MODELS, DEFAULT_MODEL, isChatModel, modelLabel, type ChatModelId } from "@/lib/ai/models";
 import { cn } from "@/lib/cn";
 import { Prose } from "./prose";
 
@@ -22,7 +22,7 @@ interface Proposal { id: string; title: string; rationale: string; preview: { la
 interface Message { role: "user" | "assistant"; content: string; engine?: string; model?: string; note?: string; proposals?: Proposal[] }
 interface ChatSummary { id: string; title: string; updatedAt: string }
 
-export function Copilot({ open, onClose, asOf, ask, filters, page = false, model, geminiConsent = false }: { open: boolean; onClose?: () => void; asOf: string; ask?: string; filters: Record<string, string>; page?: boolean; model?: string; geminiConsent?: boolean }) {
+export function Copilot({ open, onClose, asOf, ask, filters, page = false, model }: { open: boolean; onClose?: () => void; asOf: string; ask?: string; filters: Record<string, string>; page?: boolean; model?: string }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversationId, setConversationId] = useState<string>();
@@ -30,9 +30,8 @@ export function Copilot({ open, onClose, asOf, ask, filters, page = false, model
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  const [modelId, setModelId] = useState<ChatModelId>(model && isChatModel(model) ? model : "gemini-3.8-flash");
+  const [modelId, setModelId] = useState<ChatModelId>(model && isChatModel(model) ? model : DEFAULT_MODEL);
   const [modelError, setModelError] = useState("");
-  const [consent, setConsent] = useState(geminiConsent);
   const [chatsOpen, setChatsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const sent = useRef("");
@@ -45,10 +44,9 @@ export function Copilot({ open, onClose, asOf, ask, filters, page = false, model
     let cancel = false;
     fetch("/api/conversations")
       .then((response) => response.json())
-      .then((data: { model?: string; conversations?: ChatSummary[]; geminiConsent?: boolean }) => {
+      .then((data: { model?: string; conversations?: ChatSummary[] }) => {
         if (cancel) return;
         setChats(data.conversations ?? []);
-        if (typeof data.geminiConsent === "boolean") setConsent(data.geminiConsent);
         if (!picked.current && data.model && isChatModel(data.model)) setModelId(data.model);
       })
       .catch(() => undefined);
@@ -298,21 +296,6 @@ export function Copilot({ open, onClose, asOf, ask, filters, page = false, model
             />
             <button className="h-9 rounded-full bg-navy px-4 text-sm text-white disabled:opacity-40" disabled={busy || !draft.trim()}>Send</button>
           </div>
-          {modelId !== "deterministic" && (
-            <label className="mx-auto mt-2 flex max-w-2xl items-start gap-2 text-[12px] leading-5 text-muted">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={consent}
-                onChange={(event) => {
-                  const next = event.target.checked;
-                  setConsent(next);
-                  void setGeminiConsent(next);
-                }}
-              />
-              <span>Send questions and the book to Google. Leave this off and the answer stays a workspace calculation.</span>
-            </label>
-          )}
           <p className="mx-auto mt-1.5 max-w-2xl text-center text-[11px] text-muted">Enter sends. Shift Enter adds a line. The selected model is used for the next message.</p>
         </form>
       </section>

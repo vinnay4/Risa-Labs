@@ -72,7 +72,7 @@ async function insertWorld(query: Query, world: World): Promise<void> {
   );
   await query(
     `insert into settings (key, value) values ('model', $1::jsonb), ('onboarding', 'true'::jsonb)`,
-    [JSON.stringify("gemini-3.8-flash")],
+    [JSON.stringify("gemini-3.5-flash-lite")],
   );
   for (const sequence of ["qualification_history", "opportunity_history"]) {
     await query(`select setval(pg_get_serial_sequence('${sequence}', 'seq'), (select coalesce(max(seq), 1) from ${sequence}))`);

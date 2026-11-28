@@ -1,9 +1,9 @@
+import { getSetting } from "../books";
 import { sql } from "../db";
 import type { Filters, World } from "../domain/types";
-import { viewerPrefs } from "../prefs";
 import { answerQuestion, type Memory } from "./analyst";
 import { geminiTurn } from "./gemini";
-import { isChatModel, modelLabel } from "./models";
+import { DEFAULT_MODEL, isChatModel, modelLabel } from "./models";
 import { nid } from "../write";
 import type { ProposalDraft } from "./tools";
 
@@ -24,24 +24,17 @@ export interface TurnEvent {
   note?: string;
 }
 
-const chats = new Map<string, number[]>();
-let chatGlobal: number[] = [];
+const recentChats: number[] = [];
 
-export function allowChat(owner: string): boolean {
+export function allowChat(): boolean {
   const now = Date.now();
-  const mine = (chats.get(owner) ?? []).filter((at) => now - at <= 60_000);
-  chatGlobal = chatGlobal.filter((at) => now - at <= 60_000);
-  if (mine.length >= 8 || chatGlobal.length >= 30) {
-    chats.set(owner, mine);
-    return false;
-  }
-  mine.push(now);
-  chatGlobal.push(now);
-  chats.set(owner, mine);
+  while (recentChats.length && now - recentChats[0] > 60_000) recentChats.shift();
+  if (recentChats.length >= 24) return false;
+  recentChats.push(now);
   return true;
 }
 
-export async function* streamTurn(input: { owner: string; conversationId?: string; message: string; world: World; filters: Filters; model?: string }): AsyncGenerator<TurnEvent> {
+export async function* streamTurn(input: { conversationId?: string; message: string; world: World; filters: Filters; model?: string }): AsyncGenerator<TurnEvent> {
   const message = input.message.trim();
   if (!message) {
     yield { type: "error", text: "Write a question first." };
@@ -51,27 +44,30 @@ export async function* streamTurn(input: { owner: string; conversationId?: strin
     yield { type: "error", text: "Keep the question under 2,000 characters." };
     return;
   }
-  const conversationId = await ensureConversation(input.owner, input.conversationId, message);
+  const conversationId = await ensureConversation(input.conversationId, message);
   const prior = await sql<{ role: string; content: string }>(
     `select role, content from ai_messages where conversation_id = $1 order by id`,
     [conversationId],
   );
   const memoryRow = await sql<{ memory: Memory }>(`select memory from ai_conversations where conversation_id = $1`, [conversationId]);
   const memory = (typeof memoryRow[0]?.memory === "string" ? JSON.parse(memoryRow[0].memory) : memoryRow[0]?.memory) ?? {};
-  const prefs = await viewerPrefs(input.owner);
   const requested = input.model && isChatModel(input.model) ? input.model : "";
-  let chosen = requested || prefs.model;
+  const chosen = requested || (await chosenModel());
+  if (requested) {
+    await sql(
+      `insert into settings (key, value) values ('model', $1::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()`,
+      [JSON.stringify(requested)],
+    );
+  }
   let markdown = "";
   let proposals: ProposalDraft[] = [];
   let engine: "gemini" | "deterministic" = "deterministic";
   let note = "";
   let model = chosen;
 
-  if (chosen !== "deterministic" && !prefs.geminiConsent) {
-    note = "A live model sends this question, the chat and the book to Google. That is off until you allow it in the chat. This answer was computed in the workspace. It is not a live model response.";
-    chosen = "deterministic";
-    model = "deterministic";
-  } else if (chosen !== "deterministic") {
+  yield { type: "status", text: chosen === "deterministic" ? "Computing from the books." : `Asking ${modelLabel(chosen)}.` };
+
+  if (chosen !== "deterministic") {
     try {
       const live = await geminiTurn({ model: chosen, question: message, history: prior, world: input.world, filters: input.filters });
       markdown = live.text;
@@ -86,8 +82,6 @@ export async function* streamTurn(input: { owner: string; conversationId?: strin
   } else {
     note = "The workspace model is set to the deterministic analyst. No live model was called.";
   }
-
-  yield { type: "status", text: chosen === "deterministic" ? "Computing from the books." : `Asking ${modelLabel(chosen)}.` };
 
   if (engine === "deterministic") {
     const local = answerQuestion(message, input.world, input.filters, memory);
@@ -118,21 +112,25 @@ export async function* streamTurn(input: { owner: string; conversationId?: strin
   yield { type: "done", conversationId, proposals: stored, engine, model, note: note || undefined };
 }
 
-async function ensureConversation(owner: string, id: string | undefined, message: string): Promise<string> {
+async function chosenModel(): Promise<string> {
+  const stored = await getSetting<string>("model");
+  if (typeof stored === "string" && isChatModel(stored)) return stored;
+  return DEFAULT_MODEL;
+}
+
+async function ensureConversation(id: string | undefined, message: string): Promise<string> {
   if (id) {
-    const existing = await sql<{ owner_sub: string }>(`select owner_sub from ai_conversations where conversation_id = $1`, [id]);
-    if (existing.length && existing[0].owner_sub === owner) return id;
-    if (existing.length) throw new Error("That chat is not yours.");
+    const existing = await sql(`select conversation_id from ai_conversations where conversation_id = $1`, [id]);
+    if (existing.length) return id;
   }
   const created = nid("CV");
-  await sql(`insert into ai_conversations (conversation_id, title, owner_sub) values ($1,$2,$3)`, [created, message.slice(0, 80), owner]);
+  await sql(`insert into ai_conversations (conversation_id, title) values ($1,$2)`, [created, message.slice(0, 80)]);
   return created;
 }
 
-export async function listConversations(owner: string) {
+export async function listConversations() {
   const rows = await sql<{ conversation_id: string; title: string; model: string | null; updated_at: string | Date }>(
-    `select conversation_id, title, model, updated_at from ai_conversations where owner_sub = $1 order by updated_at desc limit 40`,
-    [owner],
+    `select conversation_id, title, model, updated_at from ai_conversations order by updated_at desc limit 40`,
   );
   return rows.map((row) => ({
     id: row.conversation_id,
@@ -142,10 +140,10 @@ export async function listConversations(owner: string) {
   }));
 }
 
-export async function readConversation(conversationId: string, owner: string) {
+export async function readConversation(conversationId: string) {
   const header = await sql<{ conversation_id: string; title: string }>(
-    `select conversation_id, title from ai_conversations where conversation_id = $1 and owner_sub = $2`,
-    [conversationId, owner],
+    `select conversation_id, title from ai_conversations where conversation_id = $1`,
+    [conversationId],
   );
   if (!header.length) return null;
   const messages = await sql<{ id: number; role: string; content: string; meta: unknown; created_at: string | Date }>(
