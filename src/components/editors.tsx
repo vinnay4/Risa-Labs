@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addTaskComment, addTasks, changeBudget, changeQualification, changeTask, checkModel, chooseModel, editOpportunity, logDecision, logObservation, moveStage, radarState, removeInvoice, removeTask, restoreDemo, saveForecast, saveGoals, writeInvoice, writeNote, writePayment } from "@/lib/actions";
+import { CHAT_MODELS } from "@/lib/ai/models";
 
 function useRefresh() {
   const router = useRouter();
@@ -227,13 +228,12 @@ export function ModelForm({ current }: { current: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState("");
-  const models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "deterministic"];
   return (
     <div className="space-y-3">
       <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); start(async () => { const result = await chooseModel(String(data.get("model"))); setMessage(result.ok ? "Model saved." : result.error || "Could not save."); if (result.ok) router.refresh(); }); }}>
         <label className="text-[12px] text-muted">Model
           <select name="model" defaultValue={current} className="mt-1 block h-9 rounded-lg border border-line bg-card px-2 text-sm text-ink">
-            {models.map((model) => <option key={model} value={model}>{model}</option>)}
+            {CHAT_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
           </select>
         </label>
         <button disabled={pending} className="h-9 rounded-lg bg-navy px-3 text-sm text-white">Save</button>

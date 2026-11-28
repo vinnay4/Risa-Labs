@@ -1,11 +1,11 @@
 import type { Filters, World } from "../domain/types";
+import { GEMINI_MODELS, modelLabel, type GeminiModelId } from "./models";
 import { executeTool, TOOL_SPECS, type ProposalDraft, type ToolCtx } from "./tools";
 
-const MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"] as const;
-export type GeminiModel = (typeof MODELS)[number];
+export type GeminiModel = GeminiModelId;
 
 export function isGeminiModel(value: string): value is GeminiModel {
-  return (MODELS as readonly string[]).includes(value);
+  return (GEMINI_MODELS as readonly string[]).includes(value);
 }
 
 type Part = Record<string, unknown>;
@@ -93,7 +93,7 @@ async function generate(model: string, key: string, contents: Content[]): Promis
     signal: AbortSignal.timeout(12_000),
   });
   const body = await response.text();
-  if (!response.ok) throw new Error(scrub(key, `Gemini ${model} returned ${response.status}. ${clip(body)}`));
+  if (!response.ok) throw new Error(scrub(key, describeFailure(model, response.status, body)));
   const parsed = JSON.parse(body) as { candidates?: { content?: { parts?: Part[] } }[]; error?: { message?: string } };
   const parts = parsed.candidates?.[0]?.content?.parts;
   if (!parts?.length) throw new Error(scrub(key, parsed.error?.message || "Gemini returned an empty candidate."));
@@ -111,7 +111,7 @@ export async function probeGemini(model: string): Promise<{ ok: boolean; detail:
       signal: AbortSignal.timeout(12_000),
     });
     const body = await response.text();
-    if (!response.ok) return { ok: false, detail: scrub(key, `Gemini ${model} returned ${response.status}. ${clip(body)}`) };
+    if (!response.ok) return { ok: false, detail: scrub(key, describeFailure(model, response.status, body)) };
     return { ok: true, detail: `${model} answered. The key stayed on the server.` };
   } catch (error) {
     return { ok: false, detail: scrub(key, error instanceof Error ? error.message : "The connection failed.") };
@@ -125,6 +125,19 @@ function safeJson(value: string): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+function describeFailure(model: string, status: number, body: string): string {
+  let detail = "";
+  try {
+    const parsed = JSON.parse(body) as { error?: { message?: string } };
+    detail = parsed.error?.message?.replace(/\s+/g, " ").trim() ?? "";
+  } catch {
+    detail = clip(body);
+  }
+  const name = modelLabel(model);
+  if (status === 503) return `${name} is busy right now (503). ${detail || "Try again in a moment, or pick another model."}`;
+  return `${name} returned ${status}. ${detail || clip(body)}`;
 }
 
 function clip(value: string): string {

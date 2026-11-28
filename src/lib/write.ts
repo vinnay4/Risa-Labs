@@ -1,3 +1,4 @@
+import { isChatModel } from "./ai/models";
 import { invalidateWorld, workspaceDay } from "./books";
 import { STAGES, type Stage } from "./domain/types";
 import { isIsoDate } from "./domain/time";
@@ -528,8 +529,7 @@ export async function recordDecision(input: { experimentId: string; decision: st
 }
 
 export async function setModel(model: string): Promise<Result> {
-  const allowed = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "deterministic"];
-  if (!allowed.includes(model)) return fail("That model is not available in this workspace.");
+  if (!isChatModel(model)) return fail("That model is not available in this workspace.");
   if (!allowWrite()) return fail("Too many changes in the last minute. Wait and try again.");
   await sql(`insert into settings (key, value) values ('model', $1::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()`, [JSON.stringify(model)]);
   return { ok: true };

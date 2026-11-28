@@ -109,7 +109,7 @@ The assistant has tools, and the tools call `assemble`. A proposal to create tas
 
 The workspace analyst answers in a fixed shape: direct answer, evidence, calculation, what it means, next action, confidence, sources. It refuses a bank balance from the source pack, a causal reading of an activation, and any series the book does not hold. If a question says "the eight negotiating deals" and the book has a different count, the answer gives the count it found. Follow-up questions can exclude a channel and then refer to "the best remaining" campaign. The budget change is still only a proposal.
 
-A live model is used only when a key is configured and the call returns an answer that itself called a tool. Thought signatures from the model are sent back unchanged. If the call fails, or the model answers without reading the book, the workspace answer is used and labelled. The chat route allows 24 questions a minute per process.
+A live model is used only when a key is configured and the call returns an answer that itself called a tool. The chat menu lists Flash 3.8, Flash 3.6, Flash 3.5 Lite, Hydrogen 4, and the workspace calculation. New chat starts a fresh thread and leaves the earlier ones in the list. Thought signatures from the model are sent back unchanged. If the call fails, or the model answers without reading the book, the workspace answer is used and labelled, and the next message uses whichever model is selected. The chat route allows 24 questions a minute per process.
 
 ## What stays put
 
