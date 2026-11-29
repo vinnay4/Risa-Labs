@@ -1,12 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireWriter, visitor } from "./actor";
-import { headers } from "next/headers";
+import { requireWriter } from "./actor";
 import { isChatModel } from "./ai/models";
 import { getWorld } from "./books";
-import { saveViewerModel } from "./prefs";
-import { probeGemini } from "./ai/gemini";
 import { EMPTY_FILTERS } from "./domain/types";
 import { assemble } from "./domain/view";
 import { inr } from "./format";
@@ -230,18 +227,13 @@ export async function saveGoals(target: number, stretch: number, asOf: string) {
 }
 
 export async function chooseModel(model: string) {
-  const who = await visitor(await headers());
-  if (!who) return { ok: true };
   if (!isChatModel(model)) return { ok: false, error: "That model is not available." };
-  await saveViewerModel(who.sub, model);
-  refresh();
   return { ok: true };
 }
 
 export async function checkModel(model: string) {
-  const who = await visitor(await headers());
-  if (!who) return { ok: false, detail: "This shared copy answers from the books." };
-  return probeGemini(model);
+  void model;
+  return { ok: false, detail: "This shared copy answers from the books." };
 }
 
 export async function restoreDemo() {

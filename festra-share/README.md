@@ -24,7 +24,7 @@ npm run dev
 
 Open `http://localhost:3000`. The first request creates a local Postgres-compatible database in `.data/pglite` and loads the workbook. `.data/` is not committed.
 
-`GEMINI_API_KEY` is read on the server only. Without it, or when the call fails, FESTRA answers from the workspace and says so. It never pretends a live model ran. The default model is `gemini-3.5-flash-lite`. The menu also offers `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-4-hydrogen`. `deterministic` forces the workspace analyst.
+This shared copy answers from the books. It does not call a live model, and it does not read a model key. The original desk, published separately, still sends a signed-in question to the selected model.
 
 `npm run build` runs the production migration against `DATABASE_URL` when that variable exists, and does nothing when it does not. `cursor-app.json` asks the hosted app for Postgres.
 
