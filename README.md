@@ -24,7 +24,7 @@ npm run dev
 
 Open `http://localhost:3000`. The first request creates a local Postgres-compatible database in `.data/pglite` and loads the workbook. `.data/` is not committed.
 
-`GEMINI_API_KEY` is read on the server only. Without it, or when the call fails, FESTRA answers from the workspace and says so. It never pretends a live model ran. The default model is `gemini-3.5-flash-lite`. The menu also offers `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-4-hydrogen`. `deterministic` forces the workspace analyst.
+`GEMINI_API_KEY` is read on the server only. Every question calls a live model. The default is `gemini-3.5-flash-lite`. If that call fails, the other configured models are called in turn: `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-4-hydrogen`. The workspace answer is used only after every live model has been called, and the reply says so.
 
 `npm run build` runs the production migration against `DATABASE_URL` when that variable exists, and does nothing when it does not. `cursor-app.json` asks the hosted app for Postgres.
 
@@ -111,7 +111,7 @@ The assistant has tools, and the tools call `assemble`. A proposal to create tas
 
 The workspace analyst answers in a fixed shape: direct answer, evidence, calculation, what it means, next action, confidence, sources. It refuses a bank balance from the source pack, a causal reading of an activation, and any series the book does not hold. If a question says "the eight negotiating deals" and the book has a different count, the answer gives the count it found. Follow-up questions can exclude a channel and then refer to "the best remaining" campaign. The budget change is still only a proposal.
 
-Anyone can open the published desk and use the chat without signing in. The next question goes to the model selected in the chat menu. The default is Flash 3.5. The menu also lists Flash 3.8, Flash 3.6, Hydrogen 4, and the workspace calculation. A live model is used when a key is configured and the call returns an answer that itself called a tool. New chat starts a fresh thread and leaves the earlier ones in the list. Thought signatures from the model are sent back unchanged. If the call fails, or the model answers without reading the book, the workspace answer is used and labelled. The published book cannot be edited or reset, including by a signed-in visitor. Search runs in the page. The spreadsheet is compiled into the server and is not shipped as its own file.
+Anyone can open the published desk and use the chat without signing in. Every question calls the live model selected in the chat menu. The default is Flash 3.5. The menu also lists Flash 3.8, Flash 3.6 and Hydrogen 4. If the selected model does not answer, the others are called. New chat starts a fresh thread and leaves the earlier ones in the list. Thought signatures from the model are sent back unchanged. The workspace answer is used only after every live model has been called, and the reply says so. The published book cannot be edited or reset, including by a signed-in visitor. Search runs in the page. The spreadsheet is compiled into the server and is not shipped as its own file.
 
 ## What stays put
 

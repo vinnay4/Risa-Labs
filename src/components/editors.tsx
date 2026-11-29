@@ -243,7 +243,7 @@ export function ModelForm({ current, readOnly = false }: { current: string; read
         </label>
         <button disabled={readOnly || pending} className="h-9 rounded-lg bg-navy px-3 text-sm text-white">Save</button>
       </form>
-      <button disabled={readOnly || pending} onClick={() => start(async () => { const result = await checkModel(current === "deterministic" ? "gemini-3.5-flash-lite" : current); setMessage(result.detail); })} className="text-[12px] underline">Test the live connection</button>
+      <button disabled={readOnly || pending} onClick={() => start(async () => { const result = await checkModel(current); setMessage(result.detail); })} className="text-[12px] underline">Test the live connection</button>
       {message && <p className="text-[12px] leading-5 text-muted">{message}</p>}
     </div>
   );

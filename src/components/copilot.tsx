@@ -66,7 +66,7 @@ export function Copilot({ open, onClose, asOf, ask, filters, page = false, model
     setDraft("");
     setBusy(true);
     setMenuOpen(false);
-    setStatus(modelRef.current === "deterministic" ? "Computing from the books." : `Asking ${modelLabel(modelRef.current)}.`);
+    setStatus(`Asking ${modelLabel(modelRef.current)}.`);
     setMessages((current) => [...current, { role: "user", content: message }, { role: "assistant", content: "" }]);
     try {
       const response = await fetch("/api/chat", {

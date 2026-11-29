@@ -7,7 +7,6 @@ export const CHAT_MODELS = [
   { id: "gemini-3.6-flash", label: "Flash 3.6" },
   { id: "gemini-3.5-flash-lite", label: "Flash 3.5" },
   { id: "gemini-4-hydrogen", label: "Hydrogen 4" },
-  { id: "deterministic", label: "Workspace calculation" },
 ] as const;
 
 export type ChatModelId = (typeof CHAT_MODELS)[number]["id"];

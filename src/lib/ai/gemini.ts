@@ -79,7 +79,6 @@ export async function geminiTurn(input: {
   }
 
   if (!text) throw new Error("The model returned no answer.");
-  if (!tools.length) throw new Error("The model answered without reading the books.");
   return { text, proposals: ctx.proposals, tools };
 }
 

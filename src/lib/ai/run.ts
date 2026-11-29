@@ -3,8 +3,8 @@ import type { Filters, World } from "../domain/types";
 import { takeSlot } from "../limits";
 import { saveViewerModel, viewerModel } from "../prefs";
 import { answerQuestion, type Memory } from "./analyst";
-import { geminiTurn } from "./gemini";
-import { isChatModel, modelLabel } from "./models";
+import { geminiTurn, isGeminiModel } from "./gemini";
+import { DEFAULT_MODEL, GEMINI_MODELS, isChatModel, modelLabel, type GeminiModelId } from "./models";
 import { nid } from "../write";
 import type { ProposalDraft } from "./tools";
 
@@ -48,30 +48,34 @@ export async function* streamTurn(input: { owner: string; conversationId?: strin
   const memoryRow = await sql<{ memory: Memory }>(`select memory from ai_conversations where conversation_id = $1`, [conversationId]);
   const memory = (typeof memoryRow[0]?.memory === "string" ? JSON.parse(memoryRow[0].memory) : memoryRow[0]?.memory) ?? {};
   const requested = input.model && isChatModel(input.model) ? input.model : "";
-  const chosen = requested || (await viewerModel(input.owner));
-  if (requested) await saveViewerModel(input.owner, requested);
+  const chosen = liveModel(requested || (await viewerModel(input.owner)));
+  if (requested && isGeminiModel(requested)) await saveViewerModel(input.owner, requested);
   let markdown = "";
   let proposals: ProposalDraft[] = [];
   let engine: "gemini" | "deterministic" = "deterministic";
   let note = "";
   let model = chosen;
+  const attempts = [chosen, ...GEMINI_MODELS.filter((id) => id !== chosen)];
+  let reason = "The live model did not answer.";
 
-  yield { type: "status", text: chosen === "deterministic" ? "Computing from the books." : `Asking ${modelLabel(chosen)}.` };
-
-  if (chosen !== "deterministic") {
+  for (const candidate of attempts) {
+    yield { type: "status", text: `Asking ${modelLabel(candidate)}.` };
     try {
-      const live = await geminiTurn({ model: chosen, question: message, history: prior, world: input.world, filters: input.filters });
+      const live = await geminiTurn({ model: candidate, question: message, history: prior, world: input.world, filters: input.filters });
       markdown = live.text;
       proposals = live.proposals;
       engine = "gemini";
-      model = chosen;
+      model = candidate;
+      if (!live.tools.length) note = "This answer came from the live model. It did not look up the book first.";
+      break;
     } catch (error) {
-      const reason = error instanceof Error ? error.message : "Gemini did not answer.";
-      note = `${reason} This answer was computed in the workspace instead. It is not a live model response. Choose another model and ask again.`;
-      yield { type: "status", text: "The model did not answer. Computing from the books." };
+      reason = error instanceof Error ? error.message : "The live model did not answer.";
     }
-  } else {
-    note = "The workspace model is set to the deterministic analyst. No live model was called.";
+  }
+
+  if (engine !== "gemini") {
+    note = `${reason} Every configured live model was called. This answer was computed in the workspace instead.`;
+    yield { type: "status", text: "The live models did not answer. Computing from the books." };
   }
 
   if (engine === "deterministic") {
@@ -101,6 +105,10 @@ export async function* streamTurn(input: { owner: string; conversationId?: strin
 
   yield { type: "text", text: markdown };
   yield { type: "done", conversationId, proposals: stored, engine, model, note: note || undefined };
+}
+
+function liveModel(value: string): GeminiModelId {
+  return isGeminiModel(value) ? value : DEFAULT_MODEL;
 }
 
 async function ensureConversation(owner: string, id: string | undefined, message: string): Promise<string> {
