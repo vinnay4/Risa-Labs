@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function DeskLayout({ children }: { children: React.ReactNode }) {
   const who = await currentActor();
   const notice = !who.ok
-    ? "Sign in with Cursor to change the book or ask a live model. This view is read-only."
+    ? "You can read this desk without signing in. Changes and a live model need a Cursor sign-in."
     : who.actor.stage === "preview"
       ? "This preview can read the book. Changes are saved only on the published desk."
       : null;
