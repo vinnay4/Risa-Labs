@@ -4,4 +4,5 @@ export const embeddedMigrations: { name: string; sql: string }[] = [
   { name: "002_access.sql", sql: "alter table ai_conversations add column if not exists owner_sub text not null default '';\ncreate index if not exists ai_conversations_owner_idx on ai_conversations (owner_sub);\n\ncreate table if not exists viewer_prefs (\n  owner_sub text primary key,\n  model text,\n  gemini_consent boolean not null default false,\n  updated_at timestamptz not null default now()\n);\n" },
   { name: "003_default_model.sql", sql: "update settings\nset value = '\"gemini-3.5-flash-lite\"'::jsonb, updated_at = now()\nwhere key = 'model' and value = '\"gemini-3.8-flash\"'::jsonb;\n" },
   { name: "004_limits.sql", sql: "create table if not exists rate_limits (\n  bucket text primary key,\n  hits integer not null,\n  window_start timestamptz not null\n);\n" },
+  { name: "005_flash35_default.sql", sql: "update settings\nset value = '\"gemini-3.5-flash-lite\"'::jsonb, updated_at = now()\nwhere key = 'model';\n\nupdate viewer_prefs\nset model = 'gemini-3.5-flash-lite', updated_at = now()\nwhere model is distinct from 'gemini-3.5-flash-lite';\n" },
 ];

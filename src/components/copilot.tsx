@@ -48,7 +48,6 @@ export function Copilot({ open, onClose, asOf, ask, filters, page = false, model
       .then((data: { model?: string; conversations?: ChatSummary[] }) => {
         if (cancel) return;
         setChats(data.conversations ?? []);
-        if (!picked.current && data.model && isChatModel(data.model)) setModelId(data.model);
       })
       .catch(() => undefined);
     return () => { cancel = true; };

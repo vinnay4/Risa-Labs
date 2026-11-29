@@ -6,6 +6,18 @@ Built for the RISA Labs Growth APM assignment, Challenge B, Bengaluru. Vinnay Gu
 
 The ₹25 lakh base and ₹30 lakh stretch are planning choices for cash collected before the 12 April gate. They are not results, and they are not in the source workbook.
 
+## Submission
+
+| Deliverable | Location |
+| --- | --- |
+| Working product | https://festra.apps.grok.bot |
+| Three-slide strategy PDF | [docs/FESTRA-slides.pdf](docs/FESTRA-slides.pdf), also `/FESTRA-slides.pdf` on the desk |
+| README | this file |
+
+Name on slide 1: Vinnay Gupta. Headlines, in order: `₹30 LAKH BEFORE THE FIRST GATE OPENS.` `STOP BUYING ATTENTION. START BUYING CONVERSION.` `EVERY BET EARNS ITS NEXT RUPEE.`
+
+Prioritisation: supported rupees on the current snapshot. After 12 April, cash already in the book ranks above new acquisition. A channel with no confirmed cash after 30 or more brands is rejected.
+
 ## The decision
 
 Qualification is ahead of the revised plan (60 brands against 55). Confirmation is behind (24 partnerships against 28). Confirmed cash in the source book is ₹20,00,000, all of it associated with warm introductions (₹6,40,000), creator referrals (₹7,25,000) and the partner form (₹6,35,000). Generic email reached 91 brands and confirmed nothing. LinkedIn reached 37 and confirmed nothing.
@@ -24,7 +36,7 @@ npm run dev
 
 Open `http://localhost:3000`. The first request creates a local Postgres-compatible database in `.data/pglite` and loads the workbook. `.data/` is not committed.
 
-`GEMINI_API_KEY` is read on the server only. The default model is `gemini-3.5-flash-lite`. A question calls the selected model first. If that call fails, the API error is shown and the workspace calculation is used. `deterministic` forces the workspace analyst.
+Stack: Next.js 15, React 19, TypeScript, Tailwind v4, Recharts, Vitest. Local database is PGlite. Hosted database is Postgres (`cursor-app.json`). Chat uses Gemini on the server; default `gemini-3.5-flash-lite` (Flash 3.5). Flash 3.8, Flash 3.6, Hydrogen 4, and workspace calculation are in the menu. A question calls the selected model first. If that call fails, the API response is shown and the workspace calculation is used. `GEMINI_API_KEY` stays on the server.
 
 `npm run build` runs the production migration against `DATABASE_URL` when that variable exists, and does nothing when it does not. `cursor-app.json` asks the hosted app for Postgres.
 

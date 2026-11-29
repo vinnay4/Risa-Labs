@@ -1,7 +1,6 @@
 import { sql } from "../db";
 import type { Filters, World } from "../domain/types";
 import { takeSlot } from "../limits";
-import { saveViewerModel, viewerModel } from "../prefs";
 import { answerQuestion, type Memory } from "./analyst";
 import { geminiTurn, isGeminiModel } from "./gemini";
 import { DEFAULT_MODEL, isChatModel, modelLabel, type ChatModelId } from "./models";
@@ -48,8 +47,7 @@ export async function* streamTurn(input: { owner: string; conversationId?: strin
   const memoryRow = await sql<{ memory: Memory }>(`select memory from ai_conversations where conversation_id = $1`, [conversationId]);
   const memory = (typeof memoryRow[0]?.memory === "string" ? JSON.parse(memoryRow[0].memory) : memoryRow[0]?.memory) ?? {};
   const requested = input.model && isChatModel(input.model) ? input.model : "";
-  const chosen = resolveModel(requested || (await viewerModel(input.owner)));
-  if (requested) await saveViewerModel(input.owner, requested);
+  const chosen = resolveModel(requested || DEFAULT_MODEL);
   let markdown = "";
   let proposals: ProposalDraft[] = [];
   let engine: "gemini" | "deterministic" = "deterministic";
