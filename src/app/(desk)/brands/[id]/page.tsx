@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CountBars } from "@/components/charts";
 import { NoteForm, QualificationForm } from "@/components/editors";
 import { Chip, PageIntro, Panel } from "@/components/ui";
 import { scoreBrand } from "@/lib/domain/score";
@@ -25,6 +26,7 @@ export default async function BrandPage({ params, searchParams }: { params: Prom
           <div className="flex items-center justify-between"><p className="text-[11px] uppercase tracking-[0.14em] text-muted">Score</p><Chip tone="assumption">Model</Chip></div>
           <p className="num mt-2 text-4xl">{score.total}</p>
           {score.note && <p className="mt-2 text-[13px] leading-5 text-muted">{score.note}</p>}
+          <div className="mt-4"><CountBars rows={score.parts.map((part) => ({ name: part.label, value: part.raw }))} /></div>
           <ul className="mt-4 space-y-3">
             {score.parts.map((part) => (
               <li key={part.key}>

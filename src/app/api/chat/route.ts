@@ -18,9 +18,7 @@ export async function POST(request: Request) {
   const message = body?.message?.trim() ?? "";
   if (!message) return Response.json({ error: "Write a question first." }, { status: 400, headers: PRIVATE });
   if (message.length > 2000) return Response.json({ error: "Keep the question under 2,000 characters." }, { status: 400, headers: PRIVATE });
-  if (!(await allowChat(who.actor.sub))) {
-    return Response.json({ error: "Too many questions in the last minute. Wait and try again." }, { status: 429, headers: PRIVATE });
-  }
+  const liveAllowed = await allowChat(who.actor.sub);
   const world = await getWorld();
   const filters = filtersFrom(body?.filters ?? {}, world.event.historyEnd, world.event.historyStart);
   const encoder = new TextEncoder();
@@ -28,7 +26,7 @@ export async function POST(request: Request) {
     async start(controller) {
       const send = (event: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       try {
-        for await (const event of streamTurn({ owner: who.actor.sub, conversationId: body?.conversationId, message, world, filters, model: body?.model })) send(event);
+        for await (const event of streamTurn({ owner: who.actor.sub, conversationId: body?.conversationId, message, world, filters, model: body?.model, live: liveAllowed })) send(event);
       } catch (error) {
         send({ type: "error", text: safe(error) });
       } finally {

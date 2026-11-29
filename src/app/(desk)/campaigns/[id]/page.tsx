@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CountBars, MoneyBars } from "@/components/charts";
 import { BudgetBox } from "@/components/editors";
 import { Chip, PageIntro, Panel } from "@/components/ui";
 import { inr, num, pct } from "@/lib/format";
@@ -17,6 +18,14 @@ export default async function CampaignPage({ params, searchParams }: { params: P
     <div>
       <PageIntro kicker={`${row.id} · ${row.channel}`} title={row.name} lede={`${row.objective} Audience: ${row.audience}. Owner ${row.ownerName}. Planned dates are plans, not completed work.`} />
       {row.caveat && <p className="mb-4 rounded-xl border border-amber/40 bg-[#f8efd8] px-4 py-3 text-sm text-amber">{row.caveat}</p>}
+      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        <Panel className="p-5">
+          <CountBars rows={[{ name: "Reached", value: row.brandsReached }, { name: "Responded", value: row.respondingBrands }, { name: "Qualified", value: row.qualifiedBrands }, { name: "Opportunities", value: row.opportunities }]} />
+        </Panel>
+        <Panel className="p-5">
+          <MoneyBars rows={[{ name: "Confirmed cash", value: row.confirmedCash }, { name: "In-kind", value: row.confirmedInKind }, { name: "Spend", value: row.spend }, { name: "Budget", value: row.budget }]} />
+        </Panel>
+      </div>
       <div className="grid gap-3 md:grid-cols-4">
         <Stat label="Brands reached" value={num(row.brandsReached)} note={`${num(row.interactions)} interaction events. Not the same count.`} />
         <Stat label="Responding brands" value={num(row.respondingBrands)} note={row.brandsReached ? `${pct(row.respondingBrands / row.brandsReached)} of brands reached.` : "No brands reached."} />

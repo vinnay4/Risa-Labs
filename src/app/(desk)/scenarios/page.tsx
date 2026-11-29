@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MoneyBars } from "@/components/charts";
 import { PageIntro, Panel, PanelHead } from "@/components/ui";
 import { observedChannels, paramsFrom, runScenario, sensitivity, statusQuoAllocation, THESIS_ALLOCATION } from "@/lib/domain/scenario";
 import { EMPTY_FILTERS } from "@/lib/domain/types";
@@ -36,7 +37,7 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
   const query = filtersToQuery(desk.filters);
   return (
     <div>
-      <PageIntro kicker="Scenarios" title="New volume is not the book you already have" lede="Existing open deals are counted once, in the book. Incremental brands come only from budget, observed rates and capacity. This page uses the date and ignores the other filters, so a campaign filter cannot silently shrink the plan." />
+      <PageIntro kicker="Scenarios" title="Forward model" lede="Open deals are counted once in the operating book. Incremental brands come from budget, observed rates and capacity. This page uses the selected date and ignores other filters, so a campaign filter cannot shrink the plan." />
       {view.asOf >= "2025-04-12" && <p className="mb-4 text-sm text-amber">The gate on 12 April has opened on this snapshot. A {weeks}-week plan is a forward model. It is not cash that can still arrive before the gate.</p>}
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
         {PRESETS.map((item) => <Link key={item.id} href={`/scenarios${query}${query ? "&" : "?"}preset=${item.id}&weeks=${weeks}`} className={preset === item.id ? "rounded-full bg-navy px-3 py-1 text-white" : "rounded-full border border-line px-3 py-1"}>{item.label}</Link>)}
@@ -47,6 +48,16 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
         <Figure label="Incremental collected" value={inr(result.incrementalCollected)} note="New volume × observed win × collection assumption." />
         <Figure label="Total projected" value={inr(result.totalProjected)} note={`Gap to the ${inr(view.cashTarget)} planning target: ${inr(result.gapToTarget)}.`} />
         <Figure label="Budget in the plan" value={inr(budget)} note={preset === "base" ? "Status-quo allocation of the simulated budgets." : preset === "conservative" ? "Same mix, 30% less budget." : "Thesis mix. Email and LinkedIn are set to zero."} />
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Panel className="p-5">
+          <h2 className="mb-3 text-sm font-semibold">Modelled collection by channel</h2>
+          <MoneyBars rows={result.channels.map((row) => ({ name: row.name, value: row.collected }))} />
+        </Panel>
+        <Panel className="p-5">
+          <h2 className="mb-3 text-sm font-semibold">Sensitivity of the total</h2>
+          <MoneyBars rows={swings.slice(0, 6).map((row) => ({ name: row.lever, value: row.swing }))} />
+        </Panel>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
         <Panel className="lg:col-span-3">

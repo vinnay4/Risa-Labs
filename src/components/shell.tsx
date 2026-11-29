@@ -104,9 +104,9 @@ export function Shell({ children, eventName, workspace, historyStart, historyEnd
         <div className="space-y-2 border-t border-white/10 px-4 py-4 text-[11px] leading-4 text-[#8ea0b8]">
           <Link href={hrefFor("/settings")} className="flex items-center gap-2 text-[#d5dbe6] hover:text-white"><Settings size={13} /> Settings</Link>
           <p>Source checkpoints {trustPass ? "hold" : "have drifted"}.</p>
-          <p>Demo book. The ledger is simulated.</p>
-          <Link href="/slides" className="block text-brass hover:text-white">Strategy slides</Link>
-          <Link href={hrefFor("/guide")} className="block hover:text-white">Demo guide</Link>
+          <p>CampusFest 2025 operating book.</p>
+          <a href="/FESTRA-slides.pdf" className="block text-brass hover:text-white">Strategy PDF</a>
+          <Link href={hrefFor("/guide")} className="block hover:text-white">Reviewer walkthrough</Link>
         </div>
       </aside>
       {menu && <button aria-label="Close menu" className="fixed inset-0 z-20 bg-navy/40 lg:hidden" onClick={() => setMenu(false)} />}

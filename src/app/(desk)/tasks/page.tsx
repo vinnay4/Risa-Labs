@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountBars } from "@/components/charts";
 import { CommentBox, TaskForm, TaskStatus } from "@/components/editors";
 import { TaskBoard } from "@/components/task-board";
 import { PageIntro, Panel } from "@/components/ui";
@@ -17,7 +18,10 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const tasks = desk.world.tasks.filter((task) => !desk.filters.ownerId || task.ownerId === desk.filters.ownerId);
   return (
     <div>
-      <PageIntro kicker="Work" title="The next action has an owner" lede="A task is not a stage change. Completing it does not collect cash. Overdue means the due date is before the snapshot and the task is still open." aside={<div className="flex gap-3 text-sm">{(["kanban", "table", "calendar"] as const).map((item) => <Link key={item} href={`/tasks${query}${query ? "&" : "?"}view=${item}`} className={mode === item ? "font-semibold capitalize" : "capitalize text-muted"}>{item}</Link>)}</div>} />
+      <PageIntro kicker="Work" title="Task register" lede="A task is an assigned next action. Completing it does not collect cash. Overdue means the due date is before the snapshot and the task remains open." aside={<div className="flex gap-3 text-sm">{(["kanban", "table", "calendar"] as const).map((item) => <Link key={item} href={`/tasks${query}${query ? "&" : "?"}view=${item}`} className={mode === item ? "font-semibold capitalize" : "capitalize text-muted"}>{item}</Link>)}</div>} />
+      <Panel className="mb-4 p-5">
+        <CountBars rows={["not_started", "in_progress", "blocked", "completed"].map((status) => ({ name: status.replaceAll("_", " "), value: tasks.filter((task) => task.status === status).length }))} />
+      </Panel>
       <TaskBoard mode={mode} asOf={desk.filters.asOf} readOnly={desk.readOnly} tasks={tasks.map((task) => ({ id: task.id, title: task.title, owner: name(task.ownerId), status: task.status, due: task.due, priority: task.priority, opportunityId: task.opportunityId }))} />
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Panel className="p-5">

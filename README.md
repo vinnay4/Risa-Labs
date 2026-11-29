@@ -12,7 +12,7 @@ Qualification is ahead of the revised plan (60 brands against 55). Confirmation 
 
 The next rupee leaves generic email and LinkedIn. It goes to warm introductions, creator referrals, the partner form, a small revival hold, and a vertical outbound test that has not been run and is labelled as an assumption. Eighteen qualified brands have no opportunity. Eight negotiations are stale. The simulated ledger has collected ₹16,15,000 and is still owed ₹3,85,000, all of it overdue on 20 April. None of those receipts are in the source pack.
 
-The three slides are at `/slides` and in [docs/FESTRA-slides.pdf](docs/FESTRA-slides.pdf). The same sentences are computed from the book, not typed in as constants.
+The three strategy slides are in [docs/FESTRA-slides.pdf](docs/FESTRA-slides.pdf). They are not a page of the operating desk.
 
 ## Run it
 
@@ -24,7 +24,7 @@ npm run dev
 
 Open `http://localhost:3000`. The first request creates a local Postgres-compatible database in `.data/pglite` and loads the workbook. `.data/` is not committed.
 
-`GEMINI_API_KEY` is read on the server only. Every question calls a live model. The default is `gemini-3.5-flash-lite`. If that call fails, the other configured models are called in turn: `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-4-hydrogen`. The workspace answer is used only after every live model has been called, and the reply says so.
+`GEMINI_API_KEY` is read on the server only. The default model is `gemini-3.5-flash-lite`. A question calls the selected model first. If that call fails, the API error is shown and the workspace calculation is used. `deterministic` forces the workspace analyst.
 
 `npm run build` runs the production migration against `DATABASE_URL` when that variable exists, and does nothing when it does not. `cursor-app.json` asks the hosted app for Postgres.
 
@@ -111,7 +111,7 @@ The assistant has tools, and the tools call `assemble`. A proposal to create tas
 
 The workspace analyst answers in a fixed shape: direct answer, evidence, calculation, what it means, next action, confidence, sources. It refuses a bank balance from the source pack, a causal reading of an activation, and any series the book does not hold. If a question says "the eight negotiating deals" and the book has a different count, the answer gives the count it found. Follow-up questions can exclude a channel and then refer to "the best remaining" campaign. The budget change is still only a proposal.
 
-Anyone can open the published desk and use the chat without signing in. Every question calls the live model selected in the chat menu. The default is Flash 3.5. The menu also lists Flash 3.8, Flash 3.6 and Hydrogen 4. If the selected model does not answer, the others are called. New chat starts a fresh thread and leaves the earlier ones in the list. Thought signatures from the model are sent back unchanged. The workspace answer is used only after every live model has been called, and the reply says so. The published book cannot be edited or reset, including by a signed-in visitor. Search runs in the page. The spreadsheet is compiled into the server and is not shipped as its own file.
+Anyone can open the published desk and use the conversation without signing in. The selected model is called first. The default is Flash 3.5. The menu also lists Flash 3.8, Flash 3.6, Hydrogen 4, and the workspace calculation. If the live model fails, the API error is shown and the workspace calculation is used. New conversation starts a fresh thread and leaves earlier ones in the list. Thought signatures from the model are sent back unchanged. The published book cannot be edited or reset. Search runs in the page. The spreadsheet is compiled into the server and is not shipped as its own file.
 
 ## What stays put
 

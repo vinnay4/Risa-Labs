@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Mix } from "@/components/charts";
 import { DealEditor, NoteForm, StageMove, TaskForm } from "@/components/editors";
 import { Chip, PageIntro, Panel, PanelHead } from "@/components/ui";
 import { sql } from "@/lib/db";
@@ -34,6 +35,7 @@ export default async function OpportunityPage({ params, searchParams }: { params
         </Panel>
         <Panel className="p-5">
           <p className="text-[11px] uppercase tracking-[0.14em] text-muted">Cash ledger</p>
+          <Mix money rows={[{ name: "Collected", value: deal.cash.collected }, { name: "Outstanding", value: deal.cash.outstanding }, { name: "Overdue", value: deal.cash.overdue }]} />
           <dl className="mt-3 space-y-2 text-sm">
             <Row label="Invoiced" value={inr(deal.cash.invoiced)} />
             <Row label="Collected" value={inr(deal.cash.collected)} />

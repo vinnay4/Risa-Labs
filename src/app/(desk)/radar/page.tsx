@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountBars, MoneyBars } from "@/components/charts";
 import { RadarActions } from "@/components/editors";
 import { Chip, PageIntro, Panel } from "@/components/ui";
 import { buildRadar } from "@/lib/domain/radar";
@@ -12,7 +13,19 @@ export default async function RadarPage({ searchParams }: { searchParams: Promis
   const alerts = buildRadar(desk.world, desk.view, desk.world.tasks);
   return (
     <div>
-      <PageIntro kicker="Growth Radar" title="What is in the way" lede="Each item is computed from the snapshot you are looking at. Impact is labelled when it is modelled. Dismissing an item hides it. It does not change the deal." />
+      <PageIntro kicker="Growth Radar" title="Operating exceptions" lede="Each item is computed from the current snapshot. Modelled impact is labelled. Dismissal hides the item; it does not change the underlying deal." />
+      {alerts.length > 0 && (
+        <div className="mb-4 grid gap-4 lg:grid-cols-2">
+          <Panel className="p-5">
+            <h2 className="mb-3 text-sm font-semibold">Severity</h2>
+            <CountBars rows={["high", "medium", "low"].map((severity) => ({ name: severity, value: alerts.filter((alert) => alert.severity === severity).length }))} />
+          </Panel>
+          <Panel className="p-5">
+            <h2 className="mb-3 text-sm font-semibold">Modelled impact</h2>
+            <MoneyBars rows={alerts.filter((alert) => alert.impactInr != null).map((alert) => ({ name: alert.title.replace(/^\d+\s/, "").slice(0, 28), value: alert.impactInr ?? 0 }))} />
+          </Panel>
+        </div>
+      )}
       <div className="space-y-3">
         {alerts.length === 0 && <Panel className="px-5 py-8 text-sm text-muted">Nothing on the radar for this snapshot.</Panel>}
         {alerts.map((alert) => (

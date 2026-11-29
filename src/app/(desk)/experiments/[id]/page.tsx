@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { CountBars } from "@/components/charts";
 import { ExperimentAction, ExperimentForms } from "@/components/editors";
 import { PageIntro, Panel } from "@/components/ui";
 import { readExperiment } from "@/lib/domain/experiments";
@@ -31,6 +32,13 @@ export default async function ExperimentPage({ params, searchParams }: { params:
         <Panel className="p-5">
           <p className="text-[11px] uppercase tracking-[0.14em] text-muted">Recommended decision</p>
           <p className="mt-2 text-2xl font-semibold capitalize">{read.recommendation.replaceAll("_", " ")}</p>
+          <div className="mt-4">
+            <CountBars rows={[
+              { name: "Observed", value: read.rate == null ? 0 : Math.round(read.rate * 100) },
+              { name: "Success bar", value: Math.round(experiment.successThreshold * 100) },
+              { name: "Failure bar", value: Math.round(experiment.failureThreshold * 100) },
+            ]} />
+          </div>
           <p className="mt-2 text-sm leading-6">{read.reason}</p>
           {read.low != null && read.high != null && <p className="mt-2 text-[12px] text-muted">Wilson interval {pct(read.low)} to {pct(read.high)} at the usual 95% width. This describes the sample. It is not a test against a control.</p>}
           <ul className="mt-3 space-y-1 text-[12px] text-muted">{read.limitations.map((line) => <li key={line}>{line}</li>)}</ul>

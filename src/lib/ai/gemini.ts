@@ -83,22 +83,29 @@ export async function geminiTurn(input: {
 }
 
 async function generate(model: string, key: string, contents: Content[]): Promise<{ parts: Part[] }> {
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents,
-      tools: [{ functionDeclarations: TOOL_SPECS.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters })) }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
-    }),
-    signal: AbortSignal.timeout(12_000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents,
+        tools: [{ functionDeclarations: TOOL_SPECS.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters })) }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
+      }),
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    if (name === "TimeoutError" || name === "AbortError") throw new Error(`${modelLabel(model)} timed out after 25 seconds.`);
+    throw new Error(scrub(key, error instanceof Error ? error.message : "The connection to Gemini failed."));
+  }
   const body = await response.text();
   if (!response.ok) throw new Error(scrub(key, describeFailure(model, response.status, body)));
   const parsed = JSON.parse(body) as { candidates?: { content?: { parts?: Part[] } }[]; error?: { message?: string } };
   const parts = parsed.candidates?.[0]?.content?.parts;
-  if (!parts?.length) throw new Error(scrub(key, parsed.error?.message || "Gemini returned an empty candidate."));
+  if (!parts?.length) throw new Error(scrub(key, parsed.error?.message || describeFailure(model, response.status, body) || "Gemini returned an empty candidate."));
   return { parts };
 }
 
@@ -143,16 +150,25 @@ function safeJson(value: string): Record<string, unknown> {
 }
 
 function describeFailure(model: string, status: number, body: string): string {
-  let detail = "";
+  let message = "";
+  let statusName = "";
   try {
-    const parsed = JSON.parse(body) as { error?: { message?: string } };
-    detail = parsed.error?.message?.replace(/\s+/g, " ").trim() ?? "";
+    const parsed = JSON.parse(body) as { error?: { message?: string; status?: string; code?: number } };
+    message = parsed.error?.message?.replace(/\s+/g, " ").trim() ?? "";
+    statusName = parsed.error?.status ? String(parsed.error.status) : "";
   } catch {
-    detail = clip(body);
+    message = "";
   }
+  const raw = clip(body);
   const name = modelLabel(model);
-  if (status === 503) return `${name} is busy right now (503). ${detail || "Try again in a moment, or pick another model."}`;
-  return `${name} returned ${status}. ${detail || clip(body)}`;
+  const code = statusName ? `HTTP ${status}, ${statusName}` : `HTTP ${status}`;
+  if (status === 429) return `${name} rate-limited the request (${code}). ${message || raw}`.trim();
+  if (status === 503) return `${name} is unavailable (${code}). ${message || raw || "The model did not return a candidate."}`;
+  const bits = [`${name} returned ${code}.`];
+  if (message) bits.push(message);
+  else if (raw) bits.push(raw);
+  if (message && raw && !raw.toLowerCase().includes(message.slice(0, 24).toLowerCase())) bits.push(raw);
+  return bits.join(" ");
 }
 
 function clip(value: string): string {

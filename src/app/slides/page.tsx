@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getWorld } from "@/lib/books";
 import { EMPTY_FILTERS } from "@/lib/domain/types";
@@ -7,6 +8,11 @@ import { cashPath } from "@/lib/domain/path";
 import { inr, num } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "FESTRA strategy slides",
+  robots: { index: false, follow: false },
+};
 
 export default async function SlidesPage() {
   let world: Awaited<ReturnType<typeof getWorld>>;
@@ -28,13 +34,13 @@ export default async function SlidesPage() {
   const rejected = board.bets.filter((bet) => bet.stance === "reject");
   return (
     <main className="min-h-screen bg-navy px-6 py-8 text-[#e7ebf2] print:bg-[#101827] print:p-0">
-      <style>{`@page { size: 13.5in 7.6in; margin: 0.35in; } @media print { .print-sheet { min-height: 0 !important; height: auto; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; } .print-break { break-after: page; page-break-after: always; } }`}</style>
+      <style>{`@page { size: 13.333in 7.5in; margin: 0; } @media print { html, body { background: #101827 !important; } .print-sheet { width: 13.333in; height: 7.5in; min-height: 7.5in; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden; } .print-break { break-after: page; page-break-after: always; } .no-print { display: none !important; } }`}</style>
       <div className="no-print mx-auto mb-6 flex max-w-[1100px] items-center justify-between text-sm text-[#9aabbf]">
-        <Link href="/" className="hover:text-white">Back to the book</Link>
-        <p>Print these three sheets. The figures are read from the same engine as the dashboard.</p>
+        <Link href="/" className="hover:text-white">Operating desk</Link>
+        <p>Print source for the strategy PDF. Not linked from the desk.</p>
       </div>
       <Slide last={false} kicker="Vinnay Gupta · Challenge B · Bengaluru · CampusFest 2025">
-        <h1 className="max-w-[16ch] text-[54px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">₹30 LAKH BEFORE THE FIRST GATE OPENS.</h1>
+        <h1 className="max-w-[16ch] text-[42px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">₹30 LAKH BEFORE THE FIRST GATE OPENS.</h1>
         <p className="mt-5 max-w-3xl text-[15px] leading-6 text-[#c5d0de]">The ₹25 lakh base and ₹30 lakh stretch are planning choices for cash collected before the 12 April gate. They are not results, and they are not in the source workbook. The book underneath is a fictional operating history. The market around it is Bengaluru.</p>
         <div className="mt-8 grid grid-cols-4 gap-3">
           <Fact label="Qualified" value={`${num(t.qualified)} / ${view.target?.qualified ?? "-"}`} note="Ahead of the revised plan." />
@@ -46,7 +52,7 @@ export default async function SlidesPage() {
         <p className="mt-4 max-w-3xl text-[12px] leading-5 text-[#8ea0b5]">Bengaluru Urban had 1,107 colleges in AISHE 2022-23. Census 2011 put the district at 96.2 lakh people, 90.9% urban. Tracxn, via the New Indian Express, counted 52 of the 124 Indian unicorns in this city in 2025, and 32% of India tech funding against 18% in Mumbai. Inc42 ranks D2C funding here second, not first. The Tracxn count for November 2026 is 1,354 internet-first brands, 224 of them funded. The buyer exists. A logo on a flex does not make them pay.</p>
       </Slide>
       <Slide last={false} kicker="The constraint">
-        <h1 className="max-w-[18ch] text-[48px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">STOP BUYING ATTENTION. START BUYING CONVERSION.</h1>
+        <h1 className="max-w-[18ch] text-[38px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">STOP BUYING ATTENTION. START BUYING CONVERSION.</h1>
         <p className="mt-5 max-w-3xl text-[15px] leading-6 text-[#c5d0de]">Every rupee of the {inr(t.contractedCash)} confirmed cash is associated with three motions: warm introductions {inr(byId.SC02?.confirmedCash ?? 0)}, creator referrals {inr(byId.SC05?.confirmedCash ?? 0)} and the partner form {inr(byId.SC04?.confirmedCash ?? 0)}. Generic email reached {num(byId.SC01?.brandsReached ?? 0)} brands and confirmed {inr(byId.SC01?.confirmedCash ?? 0)}. LinkedIn reached {num(byId.SC03?.brandsReached ?? 0)} and confirmed {inr(byId.SC03?.confirmedCash ?? 0)}. Revival confirmed nothing. That is an association in this book. It is not a law of warm versus cold.</p>
         <ol className="mt-6 space-y-2 text-[13px] leading-5 text-[#c5d0de]">
           {invest.map((bet) => <li key={bet.id}>{bet.rank}. {bet.name}: {inr(bet.expectedInr)}. {bet.inBook ? "Already inside the projection." : "One share of a single budget."} {bet.kill}</li>)}
@@ -55,7 +61,7 @@ export default async function SlidesPage() {
         <p className="mt-6 text-[12px] leading-5 text-[#8ea0b5]">Belkins put the 2025 cold-email reply rate at 0.45% across 7.5 million emails. Gong counts 344 cold emails for one meeting. Neither number is this festival. Both say that more undifferentiated outbound is an expensive way to stand still. Collection has the same shape: Atradius found 63% of Indian B2B credit sales overdue in 2025. Our simulated ledger is not their study, and it already shows cash sitting past due.</p>
       </Slide>
       <Slide last kicker="The rule for the next rupee">
-        <h1 className="max-w-[16ch] text-[48px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">EVERY BET EARNS ITS NEXT RUPEE.</h1>
+        <h1 className="max-w-[16ch] text-[38px] font-semibold leading-[0.95] tracking-[-0.04em] text-white">EVERY BET EARNS ITS NEXT RUPEE.</h1>
         <div className="mt-6 grid grid-cols-2 gap-6">
           <div>
             <p className="text-[15px] leading-6 text-[#c5d0de]">Five hypotheses are on the books. A result is scale, iterate, stop or inconclusive. Inconclusive is the honest outcome when the sample is below the minimum we set. The interval is a Wilson interval. A normal approximation on nineteen brands would pretend to a precision the sample does not have.</p>
@@ -82,7 +88,7 @@ export default async function SlidesPage() {
 
 function Slide({ kicker, children, last = false }: { kicker: string; children: React.ReactNode; last?: boolean }) {
   return (
-    <section className={`print-sheet mx-auto mb-8 flex min-h-[640px] max-w-[1100px] flex-col justify-between rounded-3xl bg-[#101827] px-10 py-9 shadow-2xl print:mb-0 print:rounded-none print:shadow-none ${last ? "" : "print-break"}`}>
+    <section className={`print-sheet mx-auto mb-8 flex h-[7.5in] min-h-[640px] max-w-[1100px] flex-col justify-between overflow-hidden rounded-3xl bg-[#101827] px-10 py-8 shadow-2xl print:mb-0 print:h-[7.5in] print:max-w-none print:rounded-none print:shadow-none ${last ? "" : "print-break"}`}>
       <div>{children}</div>
       <p className="mt-8 text-[12px] tracking-[0.04em] text-[#c5d0de]">{kicker}</p>
     </section>

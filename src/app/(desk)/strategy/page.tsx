@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Mix, MoneyBars } from "@/components/charts";
 import { PageIntro, Panel } from "@/components/ui";
 import { rankBets, type Bet } from "@/lib/domain/bets";
 import { inr } from "@/lib/format";
@@ -14,9 +14,13 @@ export default async function StrategyPage({ searchParams }: { searchParams: Pro
   const held = board.bets.filter((bet) => bet.stance === "hold");
   return (
     <div>
-      <PageIntro kicker="The five bets" title="Where the next rupee goes" lede="Five actions, ranked by the rupees the current book can support. The first two are already inside the projection. The other three share one budget. Adding any of them on top of the projection would count the same money twice." aside={<Link href="/slides" className="rounded-xl bg-navy px-4 py-2 text-sm text-white">Open the three slides</Link>} />
-      <Panel className="mb-4 px-5 py-4 text-sm leading-6">
-        The book projects {inr(board.bookProjected)} with no new logos. That is {board.gapToBase > 0 ? `${inr(board.gapToBase)} short of` : `${inr(Math.abs(board.gapToBase))} past`} the base and {board.gapToStretch > 0 ? `${inr(board.gapToStretch)} short of` : `${inr(Math.abs(board.gapToStretch))} past`} the stretch. Reallocating the {inr(board.thesisBudget)} workspace budget on the thesis mix models {inr(board.thesisIncremental)} of new collection over four weeks.{board.afterGate ? " This date is after 12 April, so that new collection is not cash before the gate." : ""}
+      <PageIntro kicker="Allocation" title="Where the next rupee is placed" lede="Five actions, ranked by supported rupees on the current book. The first two sit inside the operating projection. The remaining three share one budget and are not added on top of that projection." aside={<a href="/FESTRA-slides.pdf" className="rounded-xl bg-navy px-4 py-2 text-sm text-white">Strategy PDF</a>} />
+      <Panel className="mb-4 p-5">
+        <p className="text-sm leading-6">The operating projection is {inr(board.bookProjected)} with no new acquisition: {board.gapToBase > 0 ? `${inr(board.gapToBase)} below` : `${inr(Math.abs(board.gapToBase))} above`} the base and {board.gapToStretch > 0 ? `${inr(board.gapToStretch)} below` : `${inr(Math.abs(board.gapToStretch))} above`} the stretch. Reallocating the {inr(board.thesisBudget)} workspace budget on the thesis mix models {inr(board.thesisIncremental)} of new collection over four weeks.{board.afterGate ? " The 12 April gate has passed, so that collection is not cash before the gate." : ""}</p>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <MoneyBars rows={invest.map((bet) => ({ name: bet.name, value: bet.expectedInr }))} />
+          <Mix money rows={board.bets.map((bet) => ({ name: bet.name, value: bet.expectedInr }))} />
+        </div>
       </Panel>
       <div className="space-y-3">
         {invest.map((bet) => <BetCard key={bet.id} bet={bet} />)}

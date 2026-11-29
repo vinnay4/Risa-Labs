@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { CountBars, Mix } from "@/components/charts";
 import { PageIntro, Panel } from "@/components/ui";
+import { QUAL_LABEL } from "@/lib/domain/types";
 import { scoreBrand } from "@/lib/domain/score";
 import { num, titleCase } from "@/lib/format";
 import { load } from "@/lib/load";
@@ -11,7 +13,17 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
   const rows = desk.view.brands.map((brand) => ({ brand, score: scoreBrand(brand, desk.view.opportunities, desk.view.assumptions, desk.view.asOf) })).sort((a, b) => b.score.total - a.score.total);
   return (
     <div>
-      <PageIntro kicker="Brand intelligence" title="A score you can take apart" lede="The score is a weighted model with published inputs. It is not a probability and not something the data discovered. Unqualified brands are capped at 20. Dormant brands are multiplied by 0.55. Industry fit is an assumption." />
+      <PageIntro kicker="Brands" title="Prioritisation model" lede="The score is a weighted model with published inputs. It is not a probability. Unqualified brands are capped at 20. Dormant brands are scaled by 0.55. Industry fit is an assumption." />
+      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        <Panel className="p-5">
+          <h2 className="mb-3 text-sm font-semibold">Qualification mix</h2>
+          <Mix rows={desk.view.qualificationMix.map((row) => ({ name: QUAL_LABEL[row.status], value: row.count }))} />
+        </Panel>
+        <Panel className="p-5">
+          <h2 className="mb-3 text-sm font-semibold">Industry mix</h2>
+          <CountBars rows={industryCounts(desk.view.brands)} />
+        </Panel>
+      </div>
       <Panel>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
@@ -34,4 +46,10 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
       </Panel>
     </div>
   );
+}
+
+function industryCounts(brands: { industry: string }[]) {
+  const counts = new Map<string, number>();
+  for (const brand of brands) counts.set(brand.industry, (counts.get(brand.industry) ?? 0) + 1);
+  return [...counts.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
 }

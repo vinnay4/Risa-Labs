@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountBars } from "@/components/charts";
 import { PageIntro, Panel } from "@/components/ui";
 import { readExperiment } from "@/lib/domain/experiments";
 import { pct } from "@/lib/format";
@@ -10,7 +11,14 @@ export default async function ExperimentsPage({ searchParams }: { searchParams: 
   const desk = await load(await searchParams);
   return (
     <div>
-      <PageIntro kicker="Experiments" title="A small sample is not a win" lede="Each test has a hypothesis, a minimum sample and a rule for scale, iterate or stop. The interval is Wilson's, not a normal approximation. An observational baseline is not a controlled result. The recommended decision and a human decision are stored apart." />
+      <PageIntro kicker="Experiments" title="Test design and decisions" lede="Each test states a hypothesis, a minimum sample, and a rule to scale, iterate or stop. Intervals use Wilson's method. An observational baseline is not treated as a controlled result. The recommended decision and any recorded human decision are stored separately." />
+      <Panel className="mb-4 p-5">
+        <h2 className="mb-3 text-sm font-semibold">Observed rate, percentage points</h2>
+        <CountBars rows={desk.world.experiments.map((experiment) => {
+          const read = readExperiment(experiment, desk.world.observations.filter((row) => row.experimentId === experiment.id));
+          return { name: experiment.name, value: read.rate == null ? 0 : Math.round(read.rate * 100) };
+        })} />
+      </Panel>
       <div className="grid gap-3 lg:grid-cols-2">
         {desk.world.experiments.map((experiment) => {
           const read = readExperiment(experiment, desk.world.observations.filter((row) => row.experimentId === experiment.id));

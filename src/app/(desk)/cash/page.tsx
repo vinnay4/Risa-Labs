@@ -1,3 +1,4 @@
+import { Mix, MoneyBars } from "@/components/charts";
 import { DeleteInvoice, InvoiceForm, PaymentForm } from "@/components/editors";
 import { Chip, Kpi, PageIntro, Panel, PanelHead } from "@/components/ui";
 import { settle } from "@/lib/domain/view";
@@ -17,7 +18,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
   const cashDeals = desk.view.opportunities.filter((deal) => deal.stage === "partner_confirmed" && deal.support === "cash");
   return (
     <div>
-      <PageIntro kicker="Cash control" title="Six different piles of money" lede="Contracted cash is a source value. In-kind is not cash. Invoiced, collected, outstanding and overdue come from a ledger this workspace built, because the workbook has no bank receipts. Every simulated row says so." />
+      <PageIntro kicker="Cash control" title="Contract, invoice and collection" lede="Contracted cash is a source figure. In-kind is recorded separately and is not cash. Invoiced, collected, outstanding and overdue are taken from the simulated ledger. The source workbook contains no bank receipts." />
       <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi label="Contracted cash" value={inr(t.contractedCash)} tag="SOURCE" note={`${num(t.confirmedCashDeals)} deals.`} />
         <Kpi label="Contracted in-kind" value={inr(t.contractedInKind)} tag="SOURCE" note={`${num(t.confirmedInKindDeals)} deals. Not invoiced.`} />
@@ -26,6 +27,13 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
         <Kpi label="Outstanding" value={inr(t.outstanding)} tag="SIMULATED" note="Invoiced minus valid payments." />
         <Kpi label="Overdue" value={inr(t.overdue)} tag="SIMULATED" tone={t.overdue ? "bad" : "good"} note="Outstanding past the due date, on this snapshot." />
       </div>
+      <Panel className="mt-4 p-5">
+        <PanelHead kicker="Composition" title="Cash stocks" />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <MoneyBars rows={[{ name: "Contracted", value: t.contractedCash }, { name: "Invoiced", value: t.invoiced }, { name: "Collected", value: t.collected }, { name: "Outstanding", value: t.outstanding }, { name: "Overdue", value: t.overdue }, { name: "In-kind", value: t.contractedInKind }]} />
+          <Mix money rows={[{ name: "Collected", value: t.collected }, { name: "Outstanding", value: t.outstanding }, { name: "In-kind", value: t.contractedInKind }]} />
+        </div>
+      </Panel>
       <Panel className="mt-4">
         <PanelHead kicker="Ledger" title="Invoices" action={<Chip tone="simulated">Not a bank export</Chip>} />
         <div className="overflow-x-auto">
