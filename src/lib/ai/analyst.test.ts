@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { answerQuestion } from "./analyst";
-import { worldFromWorkbook, type WorkbookFile } from "../domain/build";
+import { worldFromWorkbook } from "../domain/build";
 import { EMPTY_FILTERS, type World } from "../domain/types";
+import { workbookFile } from "../workbook-file";
 
-const file = JSON.parse(readFileSync("data/source/workbook.json", "utf8")) as WorkbookFile;
-const world = worldFromWorkbook(file);
+const world = worldFromWorkbook(workbookFile);
 const filters = EMPTY_FILTERS("2025-04-20");
 
 function ask(question: string, memory = {}, books: World = world) {

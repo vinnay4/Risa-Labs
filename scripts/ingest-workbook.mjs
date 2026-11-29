@@ -1,4 +1,5 @@
-// Converts the supplied workbook into a faithful JSON copy (data/source/workbook.json).
+// Converts the supplied workbook into src/lib/workbook-file.ts.
+// The spreadsheet itself is not stored in this repo, so the published app cannot serve it.
 // Nothing is cleaned here: import-retry duplicates are preserved so the seed step can
 // detect, verify and report them. Excel datetimes are naive wall-clock values that the
 // source "Read me" defines as Asia/Kolkata, so every timestamp is emitted with +05:30.
@@ -9,7 +10,7 @@ const require = createRequire(import.meta.url);
 const XLSX = require("xlsx");
 
 const SRC = "data/source/Sponsor Dataset.xlsx";
-const OUT = "data/source/workbook.json";
+const OUT = "src/lib/workbook-file.ts";
 
 const SHEETS = {
   "Read me": "readme",
@@ -59,5 +60,6 @@ for (const [sheetName, key] of Object.entries(SHEETS)) {
     });
 }
 
-writeFileSync(OUT, JSON.stringify(out, null, 1));
+const json = JSON.stringify(out);
+writeFileSync(OUT, `// Compiled from the CampusFest workbook. The spreadsheet is not shipped.\nimport type { WorkbookFile } from "./domain/build";\n\nexport const workbookFile = JSON.parse(${JSON.stringify(json)}) as WorkbookFile;\n`);
 for (const [k, v] of Object.entries(out.sheets)) console.log(k.padEnd(24), v.length);

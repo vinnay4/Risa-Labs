@@ -1,13 +1,12 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { worldFromWorkbook, type WorkbookFile } from "./build";
+import { worldFromWorkbook } from "./build";
+import { workbookFile } from "../workbook-file";
 import { rankBets } from "./bets";
 import { cashPath } from "./path";
 import { EMPTY_FILTERS } from "./types";
 import { assemble } from "./view";
 
-const file = JSON.parse(readFileSync("data/source/workbook.json", "utf8")) as WorkbookFile;
-const world = worldFromWorkbook(file);
+const world = worldFromWorkbook(workbookFile);
 const view = assemble(world, EMPTY_FILTERS("2025-04-20"), { lite: true });
 
 describe("cash path", () => {

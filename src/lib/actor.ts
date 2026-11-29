@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { getIdentity, type IdentityRequest } from "../../cursor/identity";
+import { publishedHost } from "./host";
 import { takeSlot } from "./limits";
 
 export interface Actor {
@@ -20,8 +21,9 @@ export async function currentActor() {
   return actorFrom(await headers());
 }
 
-/** A signed-in viewer may change the book. A preview and an unsigned visitor may only read it. */
+/** Locally, a signed-in viewer may change the book. The published desk is read-only for every visitor. */
 export async function requireWriter(): Promise<{ ok: true; actor: Actor } | { ok: false; error: string }> {
+  if (publishedHost()) return { ok: false, error: "This published desk is read-only." };
   const result = await currentActor();
   if (!result.ok) return { ok: false, error: result.error };
   if (result.actor.stage === "preview") return { ok: false, error: "This preview can read the book. Changes are saved only on the published desk." };

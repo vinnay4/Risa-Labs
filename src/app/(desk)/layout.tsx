@@ -3,16 +3,20 @@ import { Shell } from "@/components/shell";
 import { currentActor } from "@/lib/actor";
 import { getWorld, workspaceDay } from "@/lib/books";
 import { sourceTrust } from "@/lib/domain/trust";
+import { publishedHost } from "@/lib/host";
+import { searchCatalog } from "@/lib/search-index";
 
 export const dynamic = "force-dynamic";
 
 export default async function DeskLayout({ children }: { children: React.ReactNode }) {
   const who = await currentActor();
-  const notice = !who.ok
-    ? "You can read this desk without signing in. Changes and a live model need a Cursor sign-in."
-    : who.actor.stage === "preview"
-      ? "This preview can read the book. Changes are saved only on the published desk."
-      : null;
+  const notice = publishedHost()
+    ? "You can read this desk without signing in. This published copy does not save changes or call a live model."
+    : !who.ok
+      ? "You can read this desk without signing in. Changes and a live model need a Cursor sign-in."
+      : who.actor.stage === "preview"
+        ? "This preview can read the book. Changes are saved only on the published desk."
+        : null;
   let world: Awaited<ReturnType<typeof getWorld>>;
   try {
     world = await getWorld();
@@ -40,6 +44,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
       campaigns={world.campaigns.map((row) => ({ id: row.id, name: row.name }))}
       owners={world.team.map((row) => ({ id: row.id, name: row.name }))}
       industries={industries}
+      catalog={searchCatalog(world, workspace)}
       notice={notice}
     >
       {children}

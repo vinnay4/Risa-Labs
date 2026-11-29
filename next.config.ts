@@ -13,8 +13,8 @@ const nextConfig: NextConfig = {
     return config;
   },
   outputFileTracingIncludes: {
-    "/*": ["./migrations/**/*", "./data/source/workbook.json"],
-    "/api/*": ["./migrations/**/*", "./data/source/workbook.json"],
+    "/*": ["./migrations/**/*"],
+    "/api/*": ["./migrations/**/*"],
   },
 };
 

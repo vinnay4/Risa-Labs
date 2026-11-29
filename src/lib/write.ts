@@ -1,5 +1,6 @@
 import { isChatModel } from "./ai/models";
 import { invalidateWorld, workspaceDay } from "./books";
+import { publishedHost } from "./host";
 import { STAGES, type Stage } from "./domain/types";
 import { isIsoDate } from "./domain/time";
 import { resetDemoDb, sql, transaction, type Query } from "./db";
@@ -550,7 +551,7 @@ function allowReset(): boolean {
 }
 
 export async function resetWorkspace(): Promise<Result> {
-  if (process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim()) return fail("This published desk cannot be reset from the browser.");
+  if (publishedHost()) return fail("This published desk cannot be reset from the browser.");
   if (!allowReset()) return fail("The demo was just reset. Wait a minute before resetting it again.");
   try {
     await resetDemoDb();

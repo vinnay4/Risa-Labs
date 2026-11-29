@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Building2, FlaskConical, History, Kanban, LayoutDashboard, ListChecks, ListTodo, Megaphone, Radar, Search, Settings, SlidersHorizontal, Sparkles, Wallet } from "lucide-react";
 import { cn } from "@/lib/cn";
+import type { SearchCatalog, SearchHit } from "@/lib/search-index";
 import { Copilot } from "./copilot";
 
 const NAV = [
@@ -24,7 +25,7 @@ const NAV = [
 
 interface Option { id: string; name: string }
 
-export function Shell({ children, eventName, workspace, historyStart, historyEnd, trustPass, campaigns, owners, industries, notice }: {
+export function Shell({ children, eventName, workspace, historyStart, historyEnd, trustPass, campaigns, owners, industries, catalog, notice }: {
   children: React.ReactNode;
   eventName: string;
   workspace: string;
@@ -34,6 +35,7 @@ export function Shell({ children, eventName, workspace, historyStart, historyEnd
   campaigns: Option[];
   owners: Option[];
   industries: string[];
+  catalog: SearchCatalog;
   notice?: string | null;
 }) {
   const pathname = usePathname();
@@ -137,7 +139,7 @@ export function Shell({ children, eventName, workspace, historyStart, historyEnd
         </main>
       </div>
       <Copilot open={open} onClose={() => setOpen(false)} asOf={asOf} ask={pathname.startsWith("/intelligence") ? "" : ask} filters={Object.fromEntries(params.entries())} />
-      {palette && <Palette onClose={() => setPalette(false)} query={query} setQuery={setQuery} go={(href) => { setPalette(false); router.push(hrefFor(href)); }} ask={(question) => { setPalette(false); setOpen(true); router.push(`${pathname}?${new URLSearchParams({ ...Object.fromEntries(params.entries()), ask: question }).toString()}`); }} />}
+      {palette && <Palette catalog={catalog} onClose={() => setPalette(false)} query={query} setQuery={setQuery} go={(href) => { setPalette(false); router.push(hrefFor(href)); }} ask={(question) => { setPalette(false); setOpen(true); router.push(`${pathname}?${new URLSearchParams({ ...Object.fromEntries(params.entries()), ask: question }).toString()}`); }} />}
     </div>
   );
 }
@@ -163,15 +165,13 @@ function Mark() {
   );
 }
 
-function Palette({ onClose, query, setQuery, go, ask }: { onClose: () => void; query: string; setQuery: (value: string) => void; go: (href: string) => void; ask: (question: string) => void }) {
-  const [hits, setHits] = useState<{ brands: Hit[]; opportunities: Hit[]; campaigns: Hit[]; tasks: Hit[] }>({ brands: [], opportunities: [], campaigns: [], tasks: [] });
-  useEffect(() => {
-    if (query.trim().length < 2) return;
-    const handle = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(query)}`).then(async (response) => { if (response.ok) setHits(await response.json()); }).catch(() => undefined);
-    }, 120);
-    return () => clearTimeout(handle);
-  }, [query]);
+function Palette({ catalog, onClose, query, setQuery, go, ask }: { catalog: SearchCatalog; onClose: () => void; query: string; setQuery: (value: string) => void; go: (href: string) => void; ask: (question: string) => void }) {
+  const hits = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return { brands: [], opportunities: [], campaigns: [], tasks: [] };
+    const take = (rows: SearchHit[]) => rows.filter((row) => `${row.name} ${row.id} ${row.detail}`.toLowerCase().includes(q)).slice(0, 6);
+    return { brands: take(catalog.brands), opportunities: take(catalog.opportunities), campaigns: take(catalog.campaigns), tasks: take(catalog.tasks) };
+  }, [catalog, query]);
   const pages = useMemo(() => NAV.filter((item) => item.label.toLowerCase().includes(query.toLowerCase())), [query]);
   return (
     <div className="fixed inset-0 z-50 bg-navy/40 p-6" onClick={onClose}>
@@ -182,6 +182,7 @@ function Palette({ onClose, query, setQuery, go, ask }: { onClose: () => void; q
           <HitList title="Brands" rows={hits.brands} go={go} />
           <HitList title="Opportunities" rows={hits.opportunities} go={go} />
           <HitList title="Campaigns" rows={hits.campaigns} go={go} />
+          <HitList title="Tasks" rows={hits.tasks} go={go} />
           <button onClick={() => ask(query || "Why are we at risk of missing our sponsorship cash target?")} className="mt-1 block w-full rounded-lg px-3 py-2 text-left text-muted hover:bg-paper">Ask FESTRA{query ? `: ${query}` : ""}</button>
         </div>
       </div>
@@ -189,8 +190,7 @@ function Palette({ onClose, query, setQuery, go, ask }: { onClose: () => void; q
   );
 }
 
-interface Hit { id: string; name: string; detail: string; href: string }
-function HitList({ title, rows, go }: { title: string; rows: Hit[]; go: (href: string) => void }) {
+function HitList({ title, rows, go }: { title: string; rows: SearchHit[]; go: (href: string) => void }) {
   if (!rows?.length) return null;
   return (
     <div className="mt-2">

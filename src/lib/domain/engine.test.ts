@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { worldFromWorkbook, type WorkbookFile } from "./build";
+import { worldFromWorkbook } from "./build";
+import { workbookFile } from "../workbook-file";
 import { readExperiment, wilson } from "./experiments";
 import { buildRadar } from "./radar";
 import { observedChannels, paramsFrom, runScenario, statusQuoAllocation } from "./scenario";
@@ -8,15 +8,13 @@ import { scoreBrand } from "./score";
 import { EMPTY_FILTERS } from "./types";
 import { assemble, settle } from "./view";
 
-const file = JSON.parse(readFileSync("data/source/workbook.json", "utf8")) as WorkbookFile;
-
 function books(asOf = "2025-04-20") {
-  const world = worldFromWorkbook(file);
+  const world = worldFromWorkbook(workbookFile);
   return { world, view: assemble(world, EMPTY_FILTERS(asOf)) };
 }
 
 describe("source pack", () => {
-  const world = worldFromWorkbook(file);
+  const world = worldFromWorkbook(workbookFile);
   const audit = Object.fromEntries(world.importAudit.map((row) => [row.table, row]));
 
   it("keeps every sheet and drops only identical retries", () => {

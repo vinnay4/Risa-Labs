@@ -1,11 +1,11 @@
-import workbookFile from "../../data/source/workbook.json";
-import { worldFromWorkbook, type WorkbookFile } from "./domain/build";
+import { worldFromWorkbook } from "./domain/build";
+import { workbookFile } from "./workbook-file";
 import type { World } from "./domain/types";
 
 type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 
 export function freshWorld(): World {
-  return worldFromWorkbook(workbookFile as WorkbookFile);
+  return worldFromWorkbook(workbookFile);
 }
 
 async function put(query: Query, table: string, columns: string[], rows: unknown[][]): Promise<void> {
