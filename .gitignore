@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local database
 .data/
+
+# shareable copy uses the root install
+festra-share/node_modules
+festra-share/.next/
