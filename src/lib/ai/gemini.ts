@@ -1,5 +1,4 @@
 import type { Filters, World } from "../domain/types";
-import { publishedHost } from "../host";
 import { takeSlot } from "../limits";
 import { GEMINI_MODELS, modelLabel, type GeminiModelId } from "./models";
 import { executeTool, TOOL_SPECS, type ProposalDraft, type ToolCtx } from "./tools";
@@ -41,11 +40,10 @@ export async function geminiTurn(input: {
   world: World;
   filters: Filters;
 }): Promise<GeminiTurn> {
-  if (publishedHost()) throw new Error("This published desk does not call a live model.");
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) throw new Error("No Gemini API key is configured on this server.");
   if (!isGeminiModel(input.model)) throw new Error("That model is not one of the four configured models.");
-  if (!(await takeSlot("gemini:all", 20))) throw new Error("Too many live model calls in the last minute. Wait and try again.");
+  if (!(await takeSlot("gemini:all", 40))) throw new Error("Too many live model calls in the last minute. Wait and try again.");
 
   const ctx: ToolCtx = { world: input.world, filters: input.filters, proposals: [] };
   const tools: string[] = [];
@@ -116,7 +114,6 @@ function allowProbe(): boolean {
 }
 
 export async function probeGemini(model: string): Promise<{ ok: boolean; detail: string }> {
-  if (publishedHost()) return { ok: false, detail: "This published desk does not call a live model." };
   if (!isGeminiModel(model)) return { ok: false, detail: "That model is not one of the four configured models." };
   if (!allowProbe()) return { ok: false, detail: "Too many model checks in the last minute. Wait and try again." };
   if (!(await takeSlot("probe:all", 6))) return { ok: false, detail: "Too many model checks in the last minute. Wait and try again." };

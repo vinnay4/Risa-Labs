@@ -26,8 +26,8 @@ export interface TurnEvent {
 }
 
 export async function allowChat(owner: string): Promise<boolean> {
-  if (!(await takeSlot(`chat:${owner}`, 8))) return false;
-  return takeSlot("chat:all", 30);
+  if (!(await takeSlot(`chat:${owner}`, 30))) return false;
+  return takeSlot("chat:all", 60);
 }
 
 export async function* streamTurn(input: { owner: string; conversationId?: string; message: string; world: World; filters: Filters; model?: string }): AsyncGenerator<TurnEvent> {

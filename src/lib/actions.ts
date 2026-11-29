@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireWriter } from "./actor";
+import { currentActor, requireWriter } from "./actor";
 import { isChatModel } from "./ai/models";
 import { getWorld } from "./books";
 import { saveViewerModel } from "./prefs";
@@ -229,17 +229,14 @@ export async function saveGoals(target: number, stretch: number, asOf: string) {
 }
 
 export async function chooseModel(model: string) {
-  const who = await signed();
-  if (!who.ok) return who;
+  const who = await currentActor();
   if (!isChatModel(model)) return { ok: false, error: "That model is not available." };
-  await saveViewerModel(who.sub, model);
+  await saveViewerModel(who.actor.sub, model);
   refresh();
   return { ok: true };
 }
 
 export async function checkModel(model: string) {
-  const who = await signed();
-  if (!who.ok) return { ok: false, detail: who.error };
   return probeGemini(model);
 }
 

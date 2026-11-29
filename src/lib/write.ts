@@ -551,7 +551,7 @@ function allowReset(): boolean {
 }
 
 export async function resetWorkspace(): Promise<Result> {
-  if (publishedHost()) return fail("This published desk cannot be reset from the browser.");
+  if (publishedHost()) return fail("This published book cannot be reset.");
   if (!allowReset()) return fail("The demo was just reset. Wait a minute before resetting it again.");
   try {
     await resetDemoDb();

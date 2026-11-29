@@ -7,7 +7,6 @@ const PRIVATE = { "cache-control": "private, no-store" };
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const who = await actorFrom(request);
-  if (!who.ok) return Response.json({ error: who.error }, { status: who.status, headers: PRIVATE });
   const { id } = await context.params;
   try {
     const conversation = await readConversation(id, who.actor.sub);

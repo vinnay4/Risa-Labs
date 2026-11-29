@@ -8,7 +8,6 @@ const PRIVATE = { "cache-control": "private, no-store" };
 
 export async function GET(request: Request) {
   const who = await actorFrom(request);
-  if (!who.ok) return Response.json({ error: who.error }, { status: who.status, headers: PRIVATE });
   try {
     const model = await viewerModel(who.actor.sub);
     const conversations = await listConversations(who.actor.sub);

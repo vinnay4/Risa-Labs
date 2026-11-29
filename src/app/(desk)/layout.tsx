@@ -11,12 +11,10 @@ export const dynamic = "force-dynamic";
 export default async function DeskLayout({ children }: { children: React.ReactNode }) {
   const who = await currentActor();
   const notice = publishedHost()
-    ? "You can read this desk without signing in. This published copy does not save changes or call a live model."
-    : !who.ok
-      ? "You can read this desk without signing in. Changes and a live model need a Cursor sign-in."
-      : who.actor.stage === "preview"
-        ? "This preview can read the book. Changes are saved only on the published desk."
-        : null;
+    ? "Questions go to the model you pick, and chats stay on this desk. The book itself cannot be edited."
+    : who.actor.stage === "preview"
+      ? "This preview can read the book. Changes are saved only on the published desk."
+      : null;
   let world: Awaited<ReturnType<typeof getWorld>>;
   try {
     world = await getWorld();

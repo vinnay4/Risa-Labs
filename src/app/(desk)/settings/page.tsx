@@ -24,7 +24,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Panel className="p-5">
           <PanelHead title="Model" kicker="Server side only" />
-          <div className="p-5 pt-0"><ModelForm current={current} readOnly={desk.readOnly} /><p className="mt-3 text-[12px] leading-5 text-muted">The same choice sits in the chat menu. The next question from a signed-in viewer goes to the model they select. Flash 3.5 is the default. The key stays on the server. If the call fails, the answer is labelled as a workspace calculation.</p></div>
+          <div className="p-5 pt-0"><ModelForm current={current} readOnly={false} /><p className="mt-3 text-[12px] leading-5 text-muted">The same choice sits in the chat menu. The next question goes to the model you select. Flash 3.5 is the default. The key stays on the server. If the call fails, the answer is labelled as a workspace calculation.</p></div>
         </Panel>
         <Panel className="p-5">
           <p className="text-sm font-semibold">Source checkpoints {trust.pass ? "hold" : "have drifted"}</p>
