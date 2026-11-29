@@ -27,9 +27,11 @@ async function main() {
     `insert into ai_action_proposals (proposal_id, conversation_id, kind, title, payload) values ($1,'CV-SMOKE','create_tasks','Smoke proposal',$2::jsonb)`,
     [proposalId, JSON.stringify({ kind: "create_tasks", tasks: [{ title: "Approved smoke task", ownerId: "T02" }] })],
   );
-  const approved = await decideProposal(proposalId, "approve");
+  const stranger = await decideProposal(proposalId, "approve", "someone-else");
+  if (stranger.ok) throw new Error("another viewer applied the proposal");
+  const approved = await decideProposal(proposalId, "approve", "smoke");
   if (!approved.ok) throw new Error(approved.error || "proposal was not applied");
-  const again = await decideProposal(proposalId, "approve");
+  const again = await decideProposal(proposalId, "approve", "smoke");
   if (again.ok) throw new Error("a decided proposal was applied twice");
   const reset = await resetWorkspace();
   if (!reset.ok) throw new Error(reset.error || "reset failed");

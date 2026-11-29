@@ -550,6 +550,7 @@ function allowReset(): boolean {
 }
 
 export async function resetWorkspace(): Promise<Result> {
+  if (process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim()) return fail("This published desk cannot be reset from the browser.");
   if (!allowReset()) return fail("The demo was just reset. Wait a minute before resetting it again.");
   try {
     await resetDemoDb();
@@ -583,14 +584,18 @@ export async function applyProposal(payload: Record<string, unknown>, actor = "F
   return fail("This proposal type cannot be applied.");
 }
 
-export async function decideProposal(proposalId: string, decision: "approve" | "reject"): Promise<Result> {
+export async function decideProposal(proposalId: string, decision: "approve" | "reject", ownerSub: string): Promise<Result> {
+  if (!ownerSub) return fail("Sign in to decide a proposal.");
   if (!allowWrite()) return fail("Too many changes in the last minute. Wait and try again.");
   const next = decision === "approve" ? "applying" : "rejected";
   const rows = await sql<{ payload: unknown }>(
-    `update ai_action_proposals set status = $2 where proposal_id = $1 and status = 'pending' returning payload`,
-    [proposalId, next],
+    `update ai_action_proposals p set status = $2
+     from ai_conversations c
+     where p.proposal_id = $1 and p.status = 'pending' and p.conversation_id = c.conversation_id and c.owner_sub = $3
+     returning p.payload`,
+    [proposalId, next, ownerSub],
   );
-  if (!rows.length) return fail("That proposal is no longer pending.");
+  if (!rows.length) return fail("That proposal is not pending in your chat.");
   if (decision === "reject") {
     await sql(`update ai_action_proposals set decided_at = now() where proposal_id = $1`, [proposalId]);
     return { ok: true };

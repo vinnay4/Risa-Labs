@@ -1,11 +1,18 @@
 import { Suspense } from "react";
 import { Shell } from "@/components/shell";
+import { currentActor } from "@/lib/actor";
 import { getWorld, workspaceDay } from "@/lib/books";
 import { sourceTrust } from "@/lib/domain/trust";
 
 export const dynamic = "force-dynamic";
 
 export default async function DeskLayout({ children }: { children: React.ReactNode }) {
+  const who = await currentActor();
+  const notice = !who.ok
+    ? "Sign in with Cursor to change the book or ask a live model. This view is read-only."
+    : who.actor.stage === "preview"
+      ? "This preview can read the book. Changes are saved only on the published desk."
+      : null;
   let world: Awaited<ReturnType<typeof getWorld>>;
   try {
     world = await getWorld();
@@ -33,6 +40,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
       campaigns={world.campaigns.map((row) => ({ id: row.id, name: row.name }))}
       owners={world.team.map((row) => ({ id: row.id, name: row.name }))}
       industries={industries}
+      notice={notice}
     >
       {children}
     </Shell>
